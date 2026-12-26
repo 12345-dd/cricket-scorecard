@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { parseSquad, teamRegistrationSchema } from '@cricket/shared';
 import { Button, buttonClass } from '../../components/Button.jsx';
-import { LoadError, Loading } from '../../components/PageState.jsx';
+import { Card } from '../../components/Card.jsx';
+import { Hero } from '../../components/Hero.jsx';
+import { Logo } from '../../components/Logo.jsx';
+import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
+import { Tabs } from '../../components/Tabs.jsx';
 import { Toggle } from '../../components/Toggle.jsx';
 import { request } from '../../lib/api.js';
 import { placeAndDate } from '../../lib/format.js';
@@ -13,6 +17,12 @@ import { RulesList } from '../tournaments/RulesList.jsx';
 import { SquadField } from './SquadField.jsx';
 import { TeamFields } from './TeamFields.jsx';
 import { useTeamForm } from './useTeamForm.js';
+
+const HEADING = 'text-lg font-extrabold text-ink-950';
+const TABS = [
+  { key: 'enter', label: 'Enter team' },
+  { key: 'rules', label: 'How you’ll play' },
+];
 
 function EntryForm({ token, playersPerSide, onEntered }) {
   const { user } = useAuth();
@@ -27,27 +37,24 @@ function EntryForm({ token, playersPerSide, onEntered }) {
   });
 
   return (
-    <form noValidate onSubmit={form.submit} className="mt-6 space-y-5">
+    <form noValidate onSubmit={form.submit} className="flex flex-1 flex-col gap-2 sm:gap-4">
       <TeamFields values={form.values} errors={form.errors} onChange={form.change} />
-      <Toggle
+      <div className="h-13 shrink-0 border-b border-slate-200">
+        <Toggle
         label="I’m playing"
         detail={`Adds ${user.name} to the squad`}
         checked={form.values.captainPlays}
         onChange={(captainPlays) => form.change({ captainPlays })}
-      />
+        />
+      </div>
       <SquadField
-        label={form.values.captainPlays ? 'Other players' : 'Players'}
+        label={`${form.values.captainPlays ? 'Other players' : 'Players'} (${playersPerSide} a side, add more later)`}
         value={form.values.players}
         error={form.errors.players}
         onChange={(players) => form.change({ players })}
       />
-      <p className="text-sm text-ink/75">
-        Matches are {playersPerSide} a side. You can add more players later.
-      </p>
-      <p role="alert" className="font-semibold text-leather empty:hidden">
-        {form.formError}
-      </p>
-      <Button type="submit" disabled={form.busy} className="w-full">
+      <FormError>{form.formError}</FormError>
+      <Button type="submit" disabled={form.busy}>
         {form.busy ? 'Entering…' : 'Enter team'}
       </Button>
     </form>
@@ -58,14 +65,13 @@ function EntrySheet({ token, tournament }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const [entered, setEntered] = useState(null);
-  const heading = 'font-display text-3xl font-black';
 
   if (entered) {
     return (
       <div role="status">
-        <h2 className={heading}>{entered.name} is entered</h2>
-        <p className="mt-3">The organizer will review your team. You can keep changing your squad.</p>
-        <Link to={`/tournaments/${entered.tournamentId}`} className={`mt-6 ${buttonClass('board')}`}>
+        <h2 className={HEADING}>{entered.name} is entered</h2>
+        <p className="mt-2">The organizer will review your team. You can keep changing your squad.</p>
+        <Link to={`/tournaments/${entered.tournamentId}`} className={`mt-5 ${buttonClass()}`}>
           View your team
         </Link>
       </div>
@@ -73,32 +79,50 @@ function EntrySheet({ token, tournament }) {
   }
   if (!tournament.open) {
     return (
-      <>
-        <h2 className={heading}>Registration is closed</h2>
-        <p className="mt-3">Ask the organizer if they can take one more team.</p>
-      </>
+      <div>
+        <h2 className={HEADING}>Registration is closed</h2>
+        <p className="mt-2">Ask the organizer if they can take one more team.</p>
+      </div>
     );
   }
   if (!user) {
     return (
-      <>
-        <h2 className={heading}>Enter your team</h2>
-        <p className="mt-3">You need an account so you can manage your squad.</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/signup" state={{ from: pathname }} className={buttonClass('board')}>
+      <div>
+        <h2 className={HEADING}>Enter your team</h2>
+        <p className="mt-2">You need an account so you can manage your squad.</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link to="/signup" state={{ from: pathname }} className={buttonClass()}>
             Create an account
           </Link>
-          <Link to="/login" state={{ from: pathname }} className={buttonClass('quiet')}>
+          <Link to="/login" state={{ from: pathname }} className={buttonClass('secondary')}>
             Log in
           </Link>
         </div>
-      </>
+      </div>
     );
   }
+  return <EntryForm token={token} playersPerSide={tournament.rules.playersPerSide} onEntered={setEntered} />;
+}
+
+// Large screens show the form and the rules side by side. Small screens use tabs.
+function JoinSheet({ token, tournament }) {
+  const [tab, setTab] = useState('enter');
+  const shownOn = (key) => (tab === key ? 'flex' : 'hidden lg:flex');
+
   return (
     <>
-      <h2 className={heading}>Enter your team</h2>
-      <EntryForm token={token} playersPerSide={tournament.rules.playersPerSide} onEntered={setEntered} />
+      <Hero title={tournament.name} detail={placeAndDate(tournament)}>
+        <Tabs label="Entry sections" items={TABS} value={tab} onChange={setTab} className="lg:hidden" />
+      </Hero>
+      <div className="flex min-h-0 flex-1 gap-5">
+        <Card className={`min-w-0 flex-1 flex-col ${shownOn('enter')}`}>
+          <EntrySheet token={token} tournament={tournament} />
+        </Card>
+        <Card className={`min-w-0 flex-1 flex-col lg:max-w-sm ${shownOn('rules')}`}>
+          <h2 className={`mb-1 max-lg:hidden ${HEADING}`}>How you’ll play</h2>
+          <RulesList rules={tournament.rules} />
+        </Card>
+      </div>
     </>
   );
 }
@@ -109,28 +133,17 @@ export function JoinPage() {
   usePageTitle(data?.tournament.name ?? 'Enter your team');
 
   return (
-    <div className="mx-auto min-h-dvh max-w-5xl px-5">
-      <header className="border-b-2 border-rail py-5">
-        <Link to="/dashboard" className="font-display text-xl font-black">
-          Cricket Scorecard
+    <div className="inside flex h-dvh flex-col">
+      <div className="flex h-14 shrink-0 items-center border-b short:h-12 border-slate-200/80 bg-white px-4 sm:px-6">
+        <Link to="/dashboard" aria-label="Cricket Scorecard home" className="rounded-lg">
+          <Logo />
         </Link>
-      </header>
-      {error && !data && <LoadError error={error} onRetry={error.status === 404 ? undefined : reload} />}
-      {!error && !data && <Loading />}
-      {data && (
-        <main className="grid items-start gap-10 py-10 lg:grid-cols-2 lg:gap-14">
-          <div className="min-w-0">
-            <h1 className="font-display text-4xl leading-tight font-black tracking-tight break-words sm:text-5xl">
-              {data.tournament.name}
-            </h1>
-            <p className="mt-2 mb-8 text-lg text-chalk">{placeAndDate(data.tournament)}</p>
-            <RulesList rules={data.tournament.rules} />
-          </div>
-          <div className="on-plate rounded-md bg-plate p-5 text-ink sm:p-8">
-            <EntrySheet token={token} tournament={data.tournament} />
-          </div>
-        </main>
-      )}
+      </div>
+      <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 overflow-y-auto p-3 sm:gap-4 sm:p-5 short:gap-2.5 short:p-2.5">
+        {error && !data && <LoadError error={error} onRetry={error.status === 404 ? undefined : reload} />}
+        {!error && !data && <Loading />}
+        {data && <JoinSheet token={token} tournament={data.tournament} />}
+      </main>
     </div>
   );
 }

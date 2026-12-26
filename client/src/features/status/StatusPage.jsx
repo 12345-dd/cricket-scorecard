@@ -1,9 +1,9 @@
 import { PlateText } from '../../components/PlateText.jsx';
 import { useHealth } from './useHealth.js';
 
-const CHECKING = { value: '--', tone: 'plate' };
-const UP = { value: 'IN', tone: 'paint' };
-const DOWN = { value: 'OUT', tone: 'leather' };
+const CHECKING = { value: '--', tone: 'light' };
+const UP = { value: 'IN', tone: 'highlight' };
+const DOWN = { value: 'OUT', tone: 'red' };
 
 function describe({ phase, health }) {
   if (phase === 'checking') {
@@ -28,7 +28,7 @@ function describe({ phase, health }) {
 
 function BoardRow({ label, plate }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-t-2 border-rail py-5 sm:py-7">
+    <div className="flex items-center justify-between gap-4 border-t border-white/25 py-5 sm:py-7">
       <dt className="text-xl font-semibold sm:text-3xl">{label}</dt>
       <dd>
         <PlateText {...plate} />
@@ -41,17 +41,19 @@ export function StatusPage() {
   const { api, database, message } = describe(useHealth());
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-4xl flex-col justify-center px-5 py-10">
-      <h1 className="font-display text-5xl leading-tight font-black tracking-tight sm:text-7xl">
+    <main className="inside h-dvh overflow-y-auto bg-panel text-white">
+      <div className="mx-auto flex min-h-full max-w-4xl flex-col justify-center px-5">
+      <h1 className="font-display text-4xl leading-tight font-black tracking-tight sm:text-7xl">
         Cricket Scorecard
       </h1>
-      <p role="status" className="mt-4 mb-10 max-w-prose text-lg text-chalk">
+      <p role="status" className="mt-4 mb-8 max-w-prose text-lg">
         {message}
       </p>
-      <dl className="border-b-2 border-rail">
+      <dl className="border-b border-white/25">
         <BoardRow label="API" plate={api} />
         <BoardRow label="Database" plate={database} />
       </dl>
+      </div>
     </main>
   );
 }

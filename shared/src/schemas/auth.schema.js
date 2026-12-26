@@ -21,6 +21,8 @@ export const loginSchema = z.strictObject({
   password: z.string().min(1, 'Enter your password').max(128, 'Use 128 characters or fewer'),
 });
 
+export const googleLoginSchema = z.strictObject({ credential: z.string().min(1).max(5000) });
+
 // The first message for each field: { email: 'Enter a valid email address' }
 export function fieldErrors(zodError) {
   const fields = {};

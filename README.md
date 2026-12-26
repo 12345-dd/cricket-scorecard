@@ -14,6 +14,12 @@ Requires Node 22.12+ and MongoDB on port 27017.
 
 To change the port or database, copy `server/.env.example` to `server/.env`.
 
+## Google sign-in
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/auth/clients), create an OAuth client of type **Web application**.
+2. Under **Authorized JavaScript origins**, add `http://localhost` and `http://localhost:5180`, plus your live address later.
+3. Copy the client ID into `server/.env` as `GOOGLE_CLIENT_ID` and restart the API. The client secret is not needed.
+
 ## Commands
 
 - `npm test`: run all tests. Server tests use temporary databases on your local MongoDB

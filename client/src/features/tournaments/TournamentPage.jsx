@@ -1,81 +1,76 @@
-import { Link, useParams } from 'react-router';
-import { TEAM_STATUS } from '@cricket/shared';
+import { SlidersHorizontal } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { buttonClass } from '../../components/Button.jsx';
+import { Card } from '../../components/Card.jsx';
+import { Hero } from '../../components/Hero.jsx';
+import { Page } from '../../components/Page.jsx';
 import { LoadError, Loading } from '../../components/PageState.jsx';
+import { Tabs } from '../../components/Tabs.jsx';
 import { placeAndDate } from '../../lib/format.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useResource } from '../../lib/useResource.js';
-import { AddTeamForm } from '../teams/AddTeamForm.jsx';
-import { TeamCard } from '../teams/TeamCard.jsx';
+import { TeamsTab } from '../teams/TeamsTab.jsx';
 import { InvitePanel } from './InvitePanel.jsx';
 import { RulesList } from './RulesList.jsx';
 
-// Teams that need a decision come first.
-const ORDER = [TEAM_STATUS.PENDING, TEAM_STATUS.APPROVED, TEAM_STATUS.REJECTED];
-
 export function TournamentPage() {
   const { tournamentId } = useParams();
+  const [params, setParams] = useSearchParams();
   const { data, error, reload } = useResource(`/tournaments/${tournamentId}`);
   usePageTitle(data?.tournament.name ?? 'Tournament');
+  const back = { to: '/tournaments', label: 'Back to your tournaments' };
 
-  if (error && !data) return <LoadError error={error} onRetry={reload} />;
-  if (!data) return <Loading />;
+  if (!data) {
+    return (
+      <Page title="Tournament" back={back}>
+        {error ? <LoadError error={error} onRetry={reload} /> : <Loading />}
+      </Page>
+    );
+  }
 
-  const { tournament, isOrganizer, registration } = data;
-  const teams = data.teams.toSorted((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+  const { tournament, teams, isOrganizer, registration } = data;
+  const tabs = [
+    { key: 'teams', label: 'Teams', count: teams.length },
+    isOrganizer && { key: 'invite', label: 'Invite' },
+    { key: 'rules', label: 'Rules' },
+  ].filter(Boolean);
+  const tab = tabs.find(({ key }) => key === params.get('tab'))?.key ?? 'teams';
+  // One team fills a small screen, and has its own back button.
+  const teamOpen = tab === 'teams' && teams.some((team) => team.id === params.get('team'));
 
   return (
-    <main className="pt-10 pb-16">
-      <h1 className="font-display text-4xl leading-tight font-black tracking-tight break-words sm:text-6xl">
-        {tournament.name}
-      </h1>
-      <p className="mt-2 text-lg text-chalk">{placeAndDate(tournament)}</p>
+    <Page title="Tournament" hasHero back={back}>
+      <Hero
+        title={tournament.name}
+        detail={placeAndDate(tournament)}
+        aside={
+          isOrganizer && (
+            <Link to="edit" aria-label="Edit details and rules" className={`shrink-0 max-sm:size-11 max-sm:px-0 ${buttonClass('secondary')}`}>
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              <span className="max-sm:hidden">Edit</span>
+            </Link>
+          )
+        }
+      >
+        <Tabs label="Tournament sections" items={tabs} value={tab} onChange={(key) => setParams({ tab: key }, { replace: true })} className={teamOpen ? 'short:max-xl:hidden' : ''} />
+      </Hero>
       {error && <LoadError error={error} onRetry={reload} />}
-
-      <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1.7fr_1fr]">
-        <section aria-labelledby="teams" className="min-w-0">
-          <h2 id="teams" className="font-display text-3xl font-black">
-            Teams
-          </h2>
-          <ul className="mt-4 border-b-2 border-rail">
-            {teams.map((team) => (
-              <TeamCard
-                key={team.id}
-                team={team}
-                tournamentId={tournament.id}
-                playersPerSide={tournament.rules.playersPerSide}
-                isOrganizer={isOrganizer}
-                onChanged={reload}
-              />
-            ))}
-            {teams.length === 0 && (
-              <li className="border-t-2 border-rail py-6 text-chalk">
-                No teams yet. Share the invite link with captains, or add a team yourself.
-              </li>
-            )}
-          </ul>
-          {isOrganizer && (
-            <div className="mt-6">
-              <AddTeamForm tournamentId={tournament.id} onChanged={reload} />
-            </div>
-          )}
-        </section>
-
-        <div className="space-y-10">
-          {isOrganizer && <InvitePanel tournament={tournament} registration={registration} onChanged={reload} />}
-          <section aria-labelledby="rules">
-            <h2 id="rules" className="mb-4 font-display text-2xl font-black">
-              Rules
-            </h2>
-            <RulesList rules={tournament.rules} />
-            {isOrganizer && (
-              <Link to="edit" className={`mt-5 ${buttonClass('outline')}`}>
-                Edit details and rules
-              </Link>
-            )}
-          </section>
-        </div>
-      </div>
-    </main>
+      {tab === 'teams' && (
+        <TeamsTab
+          tournament={tournament}
+          teams={teams}
+          isOrganizer={isOrganizer}
+          openId={params.get('team')}
+          onOpen={(team, options) => setParams(team ? { tab: 'teams', team } : { tab: 'teams' }, options)}
+          onChanged={reload}
+        />
+      )}
+      {tab === 'invite' && <InvitePanel tournament={tournament} registration={registration} onChanged={reload} />}
+      {tab === 'rules' && (
+        <Card aria-label="Rules" className="flex min-h-0 flex-1 flex-col">
+          <RulesList rules={tournament.rules} />
+        </Card>
+      )}
+    </Page>
   );
 }

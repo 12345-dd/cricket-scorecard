@@ -1,4 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { Button } from '../../components/Button.jsx';
+import { Logo } from '../../components/Logo.jsx';
 import { useAuth } from './AuthContext.jsx';
 
 function SessionGate({ children }) {
@@ -6,19 +8,20 @@ function SessionGate({ children }) {
 
   if (status === 'loading') {
     return (
-      <p role="status" className="grid min-h-dvh place-items-center text-chalk">
-        Loading…
-      </p>
+      <div role="status" className="inside grid h-dvh place-items-center">
+        <span className="motion-safe:animate-pulse">
+          <Logo />
+        </span>
+        <span className="sr-only">Loading…</span>
+      </div>
     );
   }
   if (status === 'unreachable') {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center gap-4 px-5">
-        <h1 className="font-display text-3xl font-black">Can’t reach the server</h1>
-        <p className="text-chalk">Check your connection. You’re still signed in on this device.</p>
-        <button type="button" onClick={resume} className="rounded-md bg-paint px-5 py-3 font-bold text-ink">
-          Try again
-        </button>
+      <main className="inside mx-auto flex h-dvh max-w-md flex-col items-start justify-center gap-4 px-5">
+        <h1 className="font-display text-3xl font-black text-ink-950">Can’t reach the server</h1>
+        <p>Check your connection. You’re still signed in on this device.</p>
+        <Button onClick={resume}>Try again</Button>
       </main>
     );
   }

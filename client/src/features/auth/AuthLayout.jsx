@@ -1,34 +1,42 @@
-import { PlateText, splitCharacters } from '../../components/PlateText.jsx';
+import { Logo } from '../../components/Logo.jsx';
+import { PlateText } from '../../components/PlateText.jsx';
+import tallImage from './images/stumps-tall.webp';
+import wideImage from './images/stumps-wide.webp';
 
-const HOOKS = 8;
-
-const toRow = (word) => splitCharacters(word.toUpperCase()).slice(0, HOOKS);
-
-// Every row has the same number of hooks. Unused ones stay empty, as on a real scoreboard.
-function BoardRow({ word, tone }) {
-  const characters = toRow(word);
-  const row = [...characters, ...Array(HOOKS - characters.length).fill(' ')].join('');
-  return <PlateText value={row} tone={tone} size="md" />;
-}
-
-export function AuthLayout({ rows, title, intro, children }) {
+// Large screens: the ground fills the screen and the form floats over it.
+// Phones: the ground takes whatever height the form leaves free.
+// board: [{ id, word, tone }], hung on the scoreboard on large screens.
+export function AuthLayout({ board, title, children }) {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <div aria-hidden="true" className="flex flex-col items-center justify-center gap-3 px-5 py-8 sm:gap-4 lg:py-10">
-        {rows.map((row) => (
-          <BoardRow key={row.id} word={row.word} tone={row.tone} />
-        ))}
-      </div>
-      <div className="on-plate flex flex-col justify-center bg-plate px-5 py-10 text-ink sm:px-12">
-        <div className="mx-auto w-full max-w-md">
-          <p className="text-sm font-bold">Cricket Scorecard</p>
-          <h1 className="mt-3 font-display text-4xl leading-tight font-black tracking-tight sm:text-5xl">
-            {title}
-          </h1>
-          <p className="mt-3 text-ink/75">{intro}</p>
-          {children}
+    <div className="relative isolate flex h-dvh flex-col overflow-y-auto bg-ink-950 lg:flex-row lg:justify-end lg:p-6">
+      <div className="on-primary relative min-h-24 flex-1 lg:static">
+        <picture>
+          <source media="(min-width: 64rem)" srcSet={wideImage} />
+          <img src={tallImage} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[50%_33%] lg:object-[0%_25%]" />
+        </picture>
+        <div className="flex h-full flex-col justify-between p-4 sm:p-6 lg:p-4">
+          {/* On phones the name would cover the ball. */}
+          <span className="lg:hidden">
+            <Logo onPrimary showName={false} />
+          </span>
+          <span className="hidden lg:block">
+            <Logo onPrimary />
+          </span>
+          <div aria-hidden="true" className="hidden flex-wrap gap-x-5 gap-y-2 lg:flex">
+            {board.map(({ id, word, tone }) => (
+              <PlateText key={id} value={word.toUpperCase()} tone={tone} size="md" />
+            ))}
+          </div>
         </div>
       </div>
-    </main>
+
+      <main className="z-10 -mt-5 flex w-full shrink-0 flex-col items-center rounded-t-3xl bg-white px-5 pt-5 pb-4 sm:py-8 lg:my-auto lg:max-h-full lg:w-116 lg:overflow-y-auto lg:rounded-3xl lg:px-9 lg:py-6">
+        {/* 400px is the widest Google allows its button to be. */}
+        <div className="my-auto w-full max-w-100">
+          <h1 className="mb-3.5 font-display text-2xl leading-tight font-black text-ink-950 sm:mb-5 sm:text-4xl lg:text-3xl">{title}</h1>
+          {children}
+        </div>
+      </main>
+    </div>
   );
 }

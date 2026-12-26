@@ -5,6 +5,6 @@ export default defineConfig({
     environment: 'node',
     // Password hashing is slow by design, and tests share the CPU.
     testTimeout: 20_000,
-    include: ['shared/tests/**/*.test.js', 'server/tests/**/*.test.js'],
+    include: ['client/tests/**/*.test.js', 'shared/tests/**/*.test.js', 'server/tests/**/*.test.js'],
   },
 });

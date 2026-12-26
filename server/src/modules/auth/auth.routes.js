@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
-import { loginSchema, signupSchema } from '@cricket/shared';
+import { googleLoginSchema, loginSchema, signupSchema } from '@cricket/shared';
 import { validateBody } from '../../middleware/validate-body.js';
 import { AppError } from '../../utils/app-error.js';
 import {
-  endAllSessions, endSession, logIn, resumeSession, SESSION_MS, signUp,
+  endAllSessions, endSession, logIn, logInWithGoogle, resumeSession, SESSION_MS, signUp,
 } from './auth.service.js';
 
 const COOKIE = 'session';
@@ -18,7 +18,13 @@ const limiter = (options) =>
     ...options,
   });
 
-export function createAuthRouter({ tokens, requireAuth, secureCookies }) {
+export function createAuthRouter({
+  tokens,
+  requireAuth,
+  secureCookies,
+  googleClientId,
+  verifyGoogleToken,
+}) {
   const router = Router();
   const cookieOptions = {
     httpOnly: true,
@@ -56,6 +62,17 @@ export function createAuthRouter({ tokens, requireAuth, secureCookies }) {
 
   router.post('/login', validateBody(loginSchema), loginLimit, async (req, res) => {
     const { user, sessionToken } = await logIn(req.body);
+    await sendSession(res, 200, user, sessionToken);
+  });
+
+  router.get('/config', (req, res) => {
+    res.json({ googleClientId: googleClientId ?? null });
+  });
+
+  router.post('/google', validateBody(googleLoginSchema), async (req, res) => {
+    const profile = await verifyGoogleToken(req.body.credential);
+    if (!profile) throw new AppError(401, 'GOOGLE_FAILED', 'Google sign-in did not work. Try again');
+    const { user, sessionToken } = await logInWithGoogle(profile);
     await sendSession(res, 200, user, sessionToken);
   });
 

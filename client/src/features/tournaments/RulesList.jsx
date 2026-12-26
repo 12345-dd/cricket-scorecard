@@ -1,13 +1,18 @@
 import { describeRules } from '@cricket/shared';
+import { PagedList } from '../../components/PagedList.jsx';
 
 export function RulesList({ rules }) {
   return (
-    <ul className="divide-y-2 divide-rail border-y-2 border-rail">
-      {describeRules(rules).map((line) => (
-        <li key={line} className="py-2.5">
-          {line}
+    <PagedList
+      label="Rules"
+      items={describeRules(rules)}
+      row={3}
+      column={22}
+      renderItem={(line, index) => (
+        <li key={index} className="flex items-center border-b border-slate-200 text-[15px] leading-tight">
+          <span className="line-clamp-2 break-words">{line}</span>
         </li>
-      ))}
-    </ul>
+      )}
+    />
   );
 }

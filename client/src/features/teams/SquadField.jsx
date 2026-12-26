@@ -1,7 +1,7 @@
 import { parseSquad } from '@cricket/shared';
-import { TextArea } from '../../components/TextArea.jsx';
+import { TextArea } from '../../components/TextField.jsx';
 
-export function SquadField({ label = 'Players', value, onChange, error, rows = 6 }) {
+export function SquadField({ label = 'Players', value, onChange, error, rows = 3 }) {
   const count = parseSquad(value).length;
   const hint =
     count === 0

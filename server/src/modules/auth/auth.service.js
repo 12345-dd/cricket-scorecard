@@ -38,10 +38,41 @@ export async function logIn({ email, password }) {
   // Check a password either way, so response time does not reveal which emails have accounts.
   unknownUserHash ??= hashPassword(createSessionToken());
   const matches = await verifyPassword(password, user?.passwordHash ?? (await unknownUserHash));
+  if (user && !user.passwordHash) {
+    throw new AppError(401, 'USE_GOOGLE', 'This account uses Google. Choose Continue with Google');
+  }
   if (!user || !matches) {
     throw new AppError(401, 'WRONG_CREDENTIALS', 'Email or password is incorrect');
   }
   return startSession(user);
+}
+
+export async function logInWithGoogle(profile) {
+  const { googleId, email, name } = profile;
+  const known = await User.findOne({ googleId });
+  if (known) return startSession(known);
+
+  const existing = await User.findOne({ email });
+  if (!existing) {
+    try {
+      return await startSession(await User.create({ googleId, email, name }));
+    } catch (error) {
+      // Two sign-ins at once: the other one created the account.
+      const created = isDuplicate(error, 'email') || isDuplicate(error, 'googleId');
+      if (!created) throw error;
+      return startSession(await User.findOne({ googleId }));
+    }
+  }
+
+  // Google has proved who owns this email, but signing up with a password never did. Anyone could
+  // have made that account, so its password and open sessions stop working.
+  await Session.deleteMany({ userId: existing._id });
+  const linked = await User.findByIdAndUpdate(
+    existing._id,
+    { $set: { googleId }, $unset: { passwordHash: 1 } },
+    { returnDocument: 'after' },
+  );
+  return startSession(linked);
 }
 
 // The session token is deliberately not replaced on each use. If the reply were lost on a weak

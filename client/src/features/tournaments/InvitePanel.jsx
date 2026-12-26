@@ -1,5 +1,7 @@
+import { Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Button, buttonClass } from '../../components/Button.jsx';
+import { Card } from '../../components/Card.jsx';
 import { Toggle } from '../../components/Toggle.jsx';
 import { request } from '../../lib/api.js';
 import { useAction } from '../../lib/useAction.js';
@@ -30,26 +32,29 @@ export function InvitePanel({ tournament, registration, onChanged }) {
   }
 
   return (
-    <section aria-labelledby="invite" className="on-plate rounded-md bg-plate p-5 text-ink sm:p-6">
-      <h2 id="invite" className="font-display text-2xl font-black">
-        Invite captains
-      </h2>
-      <Toggle label="Accept new teams" checked={registration.open} onChange={setOpen.run} />
+    <Card aria-label="Invite captains" className="max-w-2xl">
+      <div className="h-12 border-b border-slate-200">
+        <Toggle label="Accept new teams" checked={registration.open} onChange={setOpen.run} />
+      </div>
       {registration.open && (
         <>
-          <p className="mt-4 rounded-md bg-white p-3 text-sm break-all select-all">{link}</p>
+          <p className="mt-4 text-slate-600 max-sm:hidden">Captains open this link to enter their team. You approve each one.</p>
+          <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm font-semibold break-all text-ink-950 select-all">{link}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={copy}>Copy link</Button>
+            <Button onClick={copy}>
+              <Copy size={17} aria-hidden="true" />
+              Copy link
+            </Button>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noreferrer"
-              className={buttonClass('quiet')}
+              className={buttonClass('secondary')}
             >
               Send on WhatsApp
             </a>
             <Button
-              variant="quiet"
+              variant="secondary"
               disabled={reset.busy}
               onClick={() => window.confirm('Make a new link? The old link will stop working.') && reset.run()}
             >
@@ -61,6 +66,6 @@ export function InvitePanel({ tournament, registration, onChanged }) {
       <p role="status" className="mt-3 text-sm font-semibold empty:hidden">
         {(setOpen.error ?? reset.error)?.message ?? copied}
       </p>
-    </section>
+    </Card>
   );
 }

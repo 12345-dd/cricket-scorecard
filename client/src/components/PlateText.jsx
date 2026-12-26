@@ -1,14 +1,16 @@
 const TONES = {
-  plate: 'bg-plate text-ink',
-  paint: 'bg-paint text-ink',
-  leather: 'bg-leather text-plate',
+  light: 'bg-white text-ink-950 ring-1 ring-primary-200 ring-inset',
+  ink: 'bg-ink-950 text-white',
+  highlight: 'bg-highlight-400 text-ink-950',
+  red: 'bg-red-600 text-white',
   // An empty hook, waiting for a plate.
-  empty: 'bg-board-deep text-transparent',
+  empty: 'bg-ink-950/45 text-transparent',
 };
 
 const SIZES = {
-  md: 'h-11 w-7 text-2xl sm:h-14 sm:w-10 sm:text-4xl',
-  lg: 'h-14 w-9 text-4xl sm:h-20 sm:w-13 sm:text-6xl',
+  sm: 'h-10 w-7 rounded-sm text-xl',
+  md: 'h-11 w-8 rounded-sm text-2xl sm:h-14 sm:w-10 sm:text-4xl',
+  lg: 'h-14 w-10 rounded-md text-4xl sm:h-20 sm:w-14 sm:text-6xl',
 };
 
 const segmenter = new Intl.Segmenter();
@@ -16,7 +18,7 @@ const segmenter = new Intl.Segmenter();
 export const splitCharacters = (text) => Array.from(segmenter.segment(text), (part) => part.segment);
 
 // Each character hangs on its own plate and swings in only when it changes.
-export function PlateText({ value, tone = 'plate', size = 'lg' }) {
+export function PlateText({ value, tone = 'light', size = 'lg' }) {
   const text = String(value);
 
   return (
@@ -26,7 +28,7 @@ export function PlateText({ value, tone = 'plate', size = 'lg' }) {
         <span
           key={`${index}-${char}`}
           aria-hidden="true"
-          className={`grid origin-top place-items-center rounded-xs leading-none font-extrabold tabular-nums motion-safe:animate-hang ${SIZES[size]} ${TONES[char === ' ' ? 'empty' : tone]}`}
+          className={`grid origin-top place-items-center leading-none font-extrabold tabular-nums motion-safe:animate-hang ${SIZES[size]} ${TONES[char === ' ' ? 'empty' : tone]}`}
         >
           {char}
         </span>

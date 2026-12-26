@@ -1,16 +1,30 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/plus-jakarta-sans';
 
-/* Identity: a hand-operated ground scoreboard. Painted board, hung number plates. */
+/* Small phones, and laptops with a lot of browser toolbar. */
+@custom-variant short (@media (max-height: 40rem));
+
+/* One set of colours for the whole app, named by their job: bright blue, deep ink and lime.
+   The app's own mark is the hand-operated scoreboard: numbers hung on plates. */
 @theme {
-  --color-board: #123a2c;
-  --color-board-deep: #0c2a20;
-  --color-rail: #2f5c4a;
-  --color-plate: #f4f6ee;
-  --color-ink: #14211b;
-  --color-chalk: #c9d8cf;
-  --color-paint: #f6c928;
-  --color-leather: #b3261e;
+  --color-primary-50: #eef3ff;
+  --color-primary-100: #dfe8ff;
+  --color-primary-200: #bccdff;
+  --color-primary-500: #2f62ff;
+  --color-primary-600: #1747e0;
+  --color-primary-700: #1138b8;
+  --color-primary-800: #0d2c94;
+
+  --color-ink-900: #111d52;
+  --color-ink-950: #0a1440;
+
+  --color-highlight-300: #e5ff70;
+  --color-highlight-400: #d9f84a;
+
+  --color-surface: #f4f6fa;
+
+  /* Corners of buttons and other controls. */
+  --radius-control: 9999px;
 
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
   /* Big word headings only. Georgia's digits have uneven heights, so scores use the sans font. */
@@ -26,16 +40,41 @@
 }
 
 @layer base {
+  /* Each page is laid out to fit the screen. If one cannot (a tiny window, zoomed text,
+     error messages), its content still scrolls, without showing a scrollbar. */
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
   body {
-    @apply bg-board font-sans text-plate antialiased;
+    @apply overflow-hidden bg-surface font-sans text-slate-900 antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-paint);
-    outline-offset: 3px;
+    outline: 3px solid var(--color-primary-500);
+    outline-offset: 2px;
   }
 
-  .on-plate :focus-visible {
-    outline-color: var(--color-board);
+  .on-primary :focus-visible {
+    outline-color: var(--color-highlight-400);
   }
+}
+
+@layer components {
+  /* Inside the app, controls have squarer corners than on the login pages. */
+  .inside {
+    --radius-control: 0.5rem;
+  }
+}
+
+@utility bg-panel {
+  background-image: linear-gradient(to bottom right, var(--color-primary-600), var(--color-primary-700) 55%, var(--color-primary-800));
 }

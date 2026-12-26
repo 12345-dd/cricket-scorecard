@@ -52,6 +52,8 @@ async function startSession(path, body) {
 
 export const signUp = (details) => startSession('/auth/signup', details);
 export const logIn = (details) => startSession('/auth/login', details);
+export const logInWithGoogle = (credential) => startSession('/auth/google', { credential });
+export const fetchAuthConfig = () => send('GET', '/auth/config');
 
 // Returns the signed-in user, or null for a visitor. Calls made together share one request.
 export function resumeSession() {

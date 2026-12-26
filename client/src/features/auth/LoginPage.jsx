@@ -1,19 +1,20 @@
+import { Lock, Mail } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { loginSchema } from '@cricket/shared';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useAuth } from './AuthContext.jsx';
 import { AuthForm } from './AuthForm.jsx';
 import { AuthLayout } from './AuthLayout.jsx';
+import { GoogleSignIn } from './GoogleSignIn.jsx';
 
-const ROWS = [
-  { id: 'top', word: 'Ready', tone: 'plate' },
-  { id: 'middle', word: 'to', tone: 'plate' },
-  { id: 'bottom', word: 'play', tone: 'paint' },
+const BOARD = [
+  { id: 'ready', word: 'Ready to', tone: 'light' },
+  { id: 'play', word: 'play', tone: 'highlight' },
 ];
 
 const FIELDS = [
-  { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
-  { name: 'password', label: 'Password', type: 'password', autoComplete: 'current-password' },
+  { name: 'email', label: 'Email', icon: Mail, type: 'email', autoComplete: 'email' },
+  { name: 'password', label: 'Password', icon: Lock, type: 'password', autoComplete: 'current-password' },
 ];
 
 export function LoginPage() {
@@ -22,17 +23,12 @@ export function LoginPage() {
   const { state } = useLocation();
 
   return (
-    <AuthLayout rows={ROWS} title="Welcome back" intro="Log in to run your matches.">
-      <AuthForm
-        fields={FIELDS}
-        schema={loginSchema}
-        submitLabel="Log in"
-        busyLabel="Logging in…"
-        onSubmit={logIn}
-      />
-      <p className="mt-6">
+    <AuthLayout board={BOARD} title="Welcome back">
+      <GoogleSignIn />
+      <AuthForm fields={FIELDS} schema={loginSchema} submitLabel="Log in" busyLabel="Logging in…" onSubmit={logIn} />
+      <p className="mt-2 text-center text-slate-600 sm:mt-4">
         New here?{' '}
-        <Link to="/signup" state={state} className="font-bold text-board underline underline-offset-4">
+        <Link to="/signup" state={state} className="inline-block py-2 font-bold text-primary-700 underline-offset-4 hover:underline">
           Create an account
         </Link>
       </p>

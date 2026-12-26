@@ -6,7 +6,7 @@ export function TeamFields({ values, errors, onChange }) {
   const followsName = values.shortName === suggestShortName(values.name);
 
   return (
-    <div className="grid gap-5 sm:grid-cols-[2fr_1fr]">
+    <div className="grid grid-cols-[2fr_1fr] gap-3 sm:gap-5">
       <TextField
         label="Team name"
         value={values.name}

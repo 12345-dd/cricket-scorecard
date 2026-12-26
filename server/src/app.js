@@ -4,13 +4,14 @@ import { errorHandler, notFound } from './middleware/errors.js';
 import { requireAuth as createRequireAuth } from './middleware/require-auth.js';
 import { requireDatabase } from './middleware/require-database.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createGoogleVerifier } from './modules/auth/google.js';
 import { createTokens } from './modules/auth/tokens.js';
 import { createRegistrationsRouter } from './modules/teams/registrations.routes.js';
 import { createTeamsRouter } from './modules/teams/teams.routes.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createTournamentsRouter } from './modules/tournaments/tournaments.routes.js';
 
-export function createApp({ env, getDatabaseState }) {
+export function createApp({ env, getDatabaseState, googleKeys }) {
   const app = express();
   const tokens = createTokens(env.JWT_SECRET);
   const requireAuth = createRequireAuth(tokens);
@@ -24,7 +25,13 @@ export function createApp({ env, getDatabaseState }) {
   app.use('/api', requireDatabase(getDatabaseState));
   app.use(
     '/api/auth',
-    createAuthRouter({ tokens, requireAuth, secureCookies: env.NODE_ENV === 'production' }),
+    createAuthRouter({
+      tokens,
+      requireAuth,
+      secureCookies: env.NODE_ENV === 'production',
+      googleClientId: env.GOOGLE_CLIENT_ID,
+      verifyGoogleToken: createGoogleVerifier(env.GOOGLE_CLIENT_ID, googleKeys),
+    }),
   );
   app.use('/api/tournaments/:tournamentId/teams', requireAuth, createTeamsRouter());
   app.use('/api/tournaments', requireAuth, createTournamentsRouter());

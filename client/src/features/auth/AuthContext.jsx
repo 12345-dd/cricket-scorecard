@@ -24,6 +24,10 @@ export function AuthProvider({ children }) {
     resume();
   }, [resume]);
 
+  const logInWithGoogle = useCallback(async (credential) => {
+    setState({ status: 'ready', user: await api.logInWithGoogle(credential) });
+  }, []);
+
   const value = useMemo(() => {
     const setUser = (user) => setState({ status: 'ready', user });
     return {
@@ -31,12 +35,13 @@ export function AuthProvider({ children }) {
       resume,
       signUp: async (details) => setUser(await api.signUp(details)),
       logIn: async (details) => setUser(await api.logIn(details)),
+      logInWithGoogle,
       logOut: async (options) => {
         await api.logOut(options);
         setState({ status: 'ready', user: null, choseToLeave: true });
       },
     };
-  }, [state, resume]);
+  }, [state, resume, logInWithGoogle]);
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }

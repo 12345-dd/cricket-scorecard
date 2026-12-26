@@ -1,13 +1,14 @@
 import { Link } from 'react-router';
+import { buttonClass } from '../components/Button.jsx';
 import { PlateText } from '../components/PlateText.jsx';
 
 export function NotFoundPage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-4xl flex-col items-start justify-center gap-6 px-5">
-      <PlateText value="404" />
+    <main className="inside on-primary flex h-dvh flex-col items-center justify-center gap-6 px-5 bg-panel text-center text-white">
+      <PlateText value="404" tone="highlight" />
       <h1 className="font-display text-3xl font-black">This page doesn’t exist</h1>
-      <Link to="/" className="font-semibold text-paint underline underline-offset-4">
-        Back to the scoreboard
+      <Link to="/" className={buttonClass('secondary')}>
+        Back to home
       </Link>
     </main>
   );
