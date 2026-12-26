@@ -1,14 +1,14 @@
 import { useId } from 'react';
 
 const inputClass = (error) =>
-  `block w-full rounded-xl border bg-primary-50/60 text-base text-slate-900 transition-colors placeholder:text-slate-500 ${
+  `block w-full rounded-xl border bg-primary-50/60 text-base text-zinc-900 transition-colors placeholder:text-zinc-500 ${
     error ? 'border-red-500' : 'border-primary-200 hover:border-primary-500'
   }`;
 
 function FieldNote({ id, error, hint }) {
   if (!error && !hint) return null;
   return (
-    <p id={id} className={`mt-1 text-sm ${error ? 'font-semibold text-red-700' : 'text-slate-600'}`}>
+    <p id={id} className={`mt-1 text-sm ${error ? 'font-semibold text-red-700' : 'text-zinc-600'}`}>
       {error ?? hint}
     </p>
   );
@@ -20,7 +20,7 @@ export function TextField({ label, error, hint, icon: Icon, endSlot, ...input })
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-slate-700">
+      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-zinc-700">
         {label}
       </label>
       <div className="relative">
@@ -28,7 +28,7 @@ export function TextField({ label, error, hint, icon: Icon, endSlot, ...input })
           <Icon
             size={19}
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-zinc-500"
           />
         )}
         <input
@@ -51,7 +51,7 @@ export function TextArea({ label, error, hint, ...input }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-slate-700">
+      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-zinc-700">
         {label}
       </label>
       <textarea
@@ -72,7 +72,7 @@ export function SelectField({ label, error, hint, options, ...input }) {
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-slate-700">
+      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-zinc-700">
         {label}
       </label>
       <select

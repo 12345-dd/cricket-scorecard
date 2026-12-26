@@ -35,7 +35,7 @@ export function CreateFixturesDialog({ path, tournament, missing, isFirst, onSav
 
   return (
     <DialogForm title={isFirst ? 'Create fixtures' : 'Add fixtures'} form={form} submitLabel={`Create ${plural(missing, 'match', 'matches')}`} onClose={onClose}>
-      <p className="text-slate-600">
+      <p className="text-zinc-600">
         {isFirst ? 'Every team plays the others once.' : 'Adds the matches that new teams still need.'} You can change any day or time later.
       </p>
       <div className="grid grid-cols-2 items-start gap-3">

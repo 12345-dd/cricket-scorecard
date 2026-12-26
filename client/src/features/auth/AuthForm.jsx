@@ -62,7 +62,7 @@ export function AuthForm({ fields, schema, submitLabel, busyLabel, onSubmit, onV
                 type="button"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword(!showPassword)}
-                className="grid size-10 place-items-center rounded-full text-slate-500 hover:text-slate-800"
+                className="grid size-10 place-items-center rounded-full text-zinc-500 hover:text-zinc-800"
               >
                 <EyeIcon size={20} aria-hidden="true" />
               </button>

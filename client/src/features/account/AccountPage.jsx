@@ -16,19 +16,19 @@ export function AccountPage() {
 
   return (
     <Page title="Account">
-      <Card className="max-w-2xl divide-y divide-slate-200">
+      <Card className="max-w-2xl divide-y divide-zinc-200">
         <div className="flex items-center gap-4 pb-4">
           <span aria-hidden="true">
             <PlateText value={initials(user.name)} tone="ink" size="md" />
           </span>
           <div className="min-w-0">
             <p className="text-lg font-extrabold break-words text-ink-950">{user.name}</p>
-            <p className="break-all text-slate-600">{user.email}</p>
+            <p className="break-all text-zinc-600">{user.email}</p>
           </div>
         </div>
         <div className="space-y-3 pt-4">
           <h2 className="text-lg font-extrabold text-ink-950">Log out</h2>
-          <p className="text-slate-600">Lost a phone, or used someone else’s? Log out on all devices.</p>
+          <p className="text-zinc-600">Lost a phone, or used someone else’s? Log out on all devices.</p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => run()}>
               <LogOut size={18} aria-hidden="true" />

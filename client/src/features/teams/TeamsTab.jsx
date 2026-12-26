@@ -16,7 +16,7 @@ const ORDER = [TEAM_STATUS.PENDING, TEAM_STATUS.APPROVED, TEAM_STATUS.REJECTED];
 function TeamRow({ team, selected, onOpen }) {
   const approved = team.status === TEAM_STATUS.APPROVED;
   return (
-    <li className="border-b border-slate-200 py-1">
+    <li className="border-b border-zinc-200 py-1">
       <button
         type="button"
         aria-current={selected ? 'true' : undefined}
@@ -28,7 +28,7 @@ function TeamRow({ team, selected, onOpen }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-extrabold text-ink-950">{team.name}</span>
-          <span className="block truncate text-sm text-slate-600">
+          <span className="block truncate text-sm text-zinc-600">
             {plural(team.players.length, 'player')}
             {!approved && <span className="sm:hidden xl:inline">, {statusLabel(team.status).toLowerCase()}</span>}
           </span>
@@ -54,7 +54,7 @@ export function TeamsTab({ tournament, teams, isOrganizer, openId, onOpen, onCha
     <div className="flex min-h-0 flex-1 gap-5">
       <Card aria-label="Teams" className={`min-w-0 flex-1 flex-col xl:flex xl:max-w-sm ${opened ? 'hidden' : 'flex'}`}>
         {sorted.length === 0 && (
-          <p className="py-3 text-slate-600">
+          <p className="py-3 text-zinc-600">
             {isOrganizer ? 'No teams yet. Share the invite link with captains, or add a team yourself.' : 'No teams yet.'}
           </p>
         )}

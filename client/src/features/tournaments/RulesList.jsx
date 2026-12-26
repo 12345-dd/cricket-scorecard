@@ -9,7 +9,7 @@ export function RulesList({ rules }) {
       row={3}
       column={22}
       renderItem={(line, index) => (
-        <li key={index} className="flex items-center border-b border-slate-200 text-[15px] leading-tight">
+        <li key={index} className="flex items-center border-b border-zinc-200 text-[15px] leading-tight">
           <span className="line-clamp-2 break-words">{line}</span>
         </li>
       )}

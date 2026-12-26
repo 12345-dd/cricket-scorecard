@@ -14,9 +14,9 @@ function SidebarLink({ item, active, collapsed }) {
       title={collapsed ? label : undefined}
       className={`flex min-h-11 items-center gap-3 rounded-lg text-[14px] font-semibold transition-colors ${
         collapsed ? 'justify-center' : 'px-3.5'
-      } ${active ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+      } ${active ? 'bg-primary-600 text-white' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'}`}
     >
-      <Icon size={19} aria-hidden="true" className={`shrink-0 ${active ? 'text-highlight-400' : 'text-slate-500'}`} />
+      <Icon size={19} aria-hidden="true" className={`shrink-0 ${active ? 'text-highlight-400' : 'text-zinc-500'}`} />
       <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
     </Link>
   );
@@ -30,9 +30,9 @@ export function Sidebar({ collapsed, onToggle, onLogOut }) {
 
   return (
     <aside
-      className={`hidden shrink-0 flex-col border-r border-slate-200/80 bg-white motion-safe:transition-[width] motion-safe:duration-300 lg:flex ${collapsed ? 'w-20' : 'w-66'}`}
+      className={`hidden shrink-0 flex-col border-r border-zinc-200/80 bg-white motion-safe:transition-[width] motion-safe:duration-300 lg:flex ${collapsed ? 'w-20' : 'w-66'}`}
     >
-      <div className={`flex h-16 shrink-0 items-center border-b border-slate-100 ${collapsed ? 'justify-center' : 'px-4'}`}>
+      <div className={`flex h-16 shrink-0 items-center border-b border-zinc-100 ${collapsed ? 'justify-center' : 'px-4'}`}>
         <Link to="/dashboard" aria-label="Cricket Scorecard home" className="rounded-lg">
           <Logo showName={!collapsed} />
         </Link>
@@ -41,7 +41,7 @@ export function Sidebar({ collapsed, onToggle, onLogOut }) {
       <nav aria-label="Main" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-4">
         {NAV_SECTIONS.map(({ title, items }) => (
           <div key={title}>
-            <p className={collapsed ? 'sr-only' : 'mb-1.5 px-3.5 text-xs font-bold text-slate-500'}>{title}</p>
+            <p className={collapsed ? 'sr-only' : 'mb-1.5 px-3.5 text-xs font-bold text-zinc-500'}>{title}</p>
             <ul className="space-y-1">
               {items.map((item) => (
                 <li key={item.to}>
@@ -53,24 +53,24 @@ export function Sidebar({ collapsed, onToggle, onLogOut }) {
         ))}
       </nav>
 
-      <div className="shrink-0 space-y-2 border-t border-slate-100 p-3">
+      <div className="shrink-0 space-y-2 border-t border-zinc-100 p-3">
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={`flex min-h-10 w-full items-center gap-3 rounded-lg text-[14px] font-semibold text-slate-600 hover:bg-slate-100 ${collapsed ? 'justify-center' : 'px-3.5'}`}
+          className={`flex min-h-10 w-full items-center gap-3 rounded-lg text-[14px] font-semibold text-zinc-600 hover:bg-zinc-100 ${collapsed ? 'justify-center' : 'px-3.5'}`}
         >
-          <ToggleIcon size={19} aria-hidden="true" className="text-slate-500" />
+          <ToggleIcon size={19} aria-hidden="true" className="text-zinc-500" />
           {!collapsed && 'Collapse'}
         </button>
-        <div className={`flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 ${collapsed ? 'flex-col p-1.5' : 'p-2.5'}`}>
+        <div className={`flex items-center gap-3 rounded-lg border border-zinc-100 bg-zinc-50 ${collapsed ? 'flex-col p-1.5' : 'p-2.5'}`}>
           <span title={user.name} className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-600 text-xs font-extrabold text-highlight-400">
             {initials(user.name)}
           </span>
           {!collapsed && (
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm leading-tight font-bold">{user.name}</span>
-              <span className="block truncate text-xs text-slate-600">{user.email}</span>
+              <span className="block truncate text-xs text-zinc-600">{user.email}</span>
             </span>
           )}
           <button
@@ -78,7 +78,7 @@ export function Sidebar({ collapsed, onToggle, onLogOut }) {
             onClick={onLogOut}
             aria-label="Log out"
             title="Log out"
-            className="grid size-10 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700"
+            className="grid size-10 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-red-50 hover:text-red-700"
           >
             <LogOut size={18} aria-hidden="true" />
           </button>

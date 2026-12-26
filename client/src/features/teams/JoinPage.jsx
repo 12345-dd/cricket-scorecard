@@ -40,7 +40,7 @@ function EntryForm({ token, playersPerSide, onEntered }) {
   return (
     <form noValidate onSubmit={form.submit} className="flex flex-1 flex-col gap-2 sm:gap-4">
       <TeamFields values={form.values} errors={form.errors} onChange={form.change} />
-      <div className="h-13 shrink-0 border-b border-slate-200">
+      <div className="h-13 shrink-0 border-b border-zinc-200">
         <Toggle
         label="I’m playing"
         detail={`Adds ${user.name} to the squad`}

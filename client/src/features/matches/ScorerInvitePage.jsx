@@ -33,7 +33,7 @@ export function ScorerInvitePage() {
           <Hero title={data.tournament.name} detail={placeAndDate(data.tournament)} />
           <Card>
             <h2 className="text-lg font-extrabold text-ink-950">You’re invited to score</h2>
-            <p className="mt-1 text-slate-600">
+            <p className="mt-1 text-zinc-600">
               {user ? 'Join as a scorer, and the organizer can give you matches.' : 'You need an account, so the organizer can give you matches.'}
             </p>
             {!user && <SignInLinks />}

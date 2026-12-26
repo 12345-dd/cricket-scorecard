@@ -136,12 +136,12 @@ export function TossForm({ match, path, onSaved, onClose }) {
         <>
           <div className="mt-2 mb-1 flex items-baseline justify-between gap-3">
             <h2 className="truncate text-lg font-extrabold text-ink-950">{match[step].name}</h2>
-            <p role="status" className="shrink-0 text-sm font-semibold text-slate-600 tabular-nums">
+            <p role="status" className="shrink-0 text-sm font-semibold text-zinc-600 tabular-nums">
               {values[step].length} of {most} picked
             </p>
           </div>
           {match.squads[step].length < fewest && (
-            <p className="mb-1 text-sm text-slate-600">
+            <p className="mb-1 text-sm text-zinc-600">
               This squad has {match.squads[step].length} players and needs {fewest}. Add more from the Teams tab.
             </p>
           )}

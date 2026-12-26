@@ -18,7 +18,7 @@ function WallRow({ zone, number, invalid, onChange, onRemove }) {
         placeholder={invalid ? 'Name this wall' : 'Side wall'}
         value={zone.label}
         onChange={({ target }) => onChange({ label: target.value })}
-        className={`min-w-0 flex-1 ${FIELD} ${invalid ? 'border-red-500 placeholder:text-red-700' : 'border-primary-200 placeholder:text-slate-500'}`}
+        className={`min-w-0 flex-1 ${FIELD} ${invalid ? 'border-red-500 placeholder:text-red-700' : 'border-primary-200 placeholder:text-zinc-500'}`}
       />
       <select
         aria-label={`Wall ${number} runs`}
@@ -69,7 +69,7 @@ export function WallZones({ zones, onChange, errors }) {
       <div className="mb-1 flex items-center justify-between gap-3">
         <p>
           <span className="block font-semibold">Wall runs</span>
-          <span className="block text-sm text-slate-600">For hitting a wall off the bat</span>
+          <span className="block text-sm text-zinc-600">For hitting a wall off the bat</span>
         </p>
         {zones.length < MAX_WALLS && (
           <Button variant="secondary" onClick={add}>

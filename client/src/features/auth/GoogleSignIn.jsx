@@ -43,10 +43,10 @@ function GoogleMark() {
 
 function Divider() {
   return (
-    <div className="my-2.5 flex items-center gap-4 text-sm sm:my-5 lg:my-3.5 text-slate-600">
-      <span className="h-px flex-1 bg-slate-200" />
+    <div className="my-2.5 flex items-center gap-4 text-sm sm:my-5 lg:my-3.5 text-zinc-600">
+      <span className="h-px flex-1 bg-zinc-200" />
       or use your email
-      <span className="h-px flex-1 bg-slate-200" />
+      <span className="h-px flex-1 bg-zinc-200" />
     </div>
   );
 }
@@ -108,7 +108,7 @@ export function GoogleSignIn() {
         <button
           type="button"
           onClick={() => setError(problem)}
-          className="flex min-h-11 w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white font-semibold text-slate-800 hover:bg-slate-50"
+          className="flex min-h-11 w-full items-center justify-center gap-3 rounded-full border border-zinc-300 bg-white font-semibold text-zinc-800 hover:bg-zinc-50"
         >
           <GoogleMark />
           Continue with Google

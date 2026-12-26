@@ -12,7 +12,7 @@ import { AddPlayersDialog, RenameTeamDialog } from './TeamDialogs.jsx';
 
 function PlayerRow({ number, player, busy, onRemove }) {
   return (
-    <li className="flex items-center gap-3 border-b border-slate-200">
+    <li className="flex items-center gap-3 border-b border-zinc-200">
       <span className="w-6 text-right font-bold text-primary-700 tabular-nums">{number}</span>
       <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
       {onRemove && (
@@ -22,7 +22,7 @@ function PlayerRow({ number, player, busy, onRemove }) {
           aria-label={`Remove ${player.name}`}
           title={`Remove ${player.name}`}
           onClick={onRemove}
-          className="grid size-11 place-items-center rounded-control text-slate-500 hover:bg-red-50 hover:text-red-700"
+          className="grid size-11 place-items-center rounded-control text-zinc-500 hover:bg-red-50 hover:text-red-700"
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -57,7 +57,7 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
           <h2 title={team.name} className="truncate text-lg leading-snug font-extrabold text-ink-950 sm:text-xl">
             {team.name}
           </h2>
-          <p className="truncate text-sm text-slate-600">{detail}</p>
+          <p className="truncate text-sm text-zinc-600">{detail}</p>
         </div>
         <StatusBadge status={team.status} />
       </div>
@@ -96,7 +96,7 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
       )}
 
       <div className="mt-2 flex min-h-0 flex-1 flex-col sm:mt-2">
-        {team.players.length === 0 && <p className="py-3 text-slate-600">No players yet</p>}
+        {team.players.length === 0 && <p className="py-3 text-zinc-600">No players yet</p>}
         <PagedList
           label={`${team.name} squad`}
           items={team.players}

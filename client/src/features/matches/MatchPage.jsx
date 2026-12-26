@@ -43,11 +43,11 @@ function Sides({ match }) {
           value={side}
           onChange={setSide}
         />
-        <p className="text-sm font-semibold text-slate-600">
+        <p className="text-sm font-semibold text-zinc-600">
           {picked ? 'Playing' : 'Squad'} ({players.length})
         </p>
       </div>
-      {players.length === 0 && <p className="py-3 text-slate-600">No players yet</p>}
+      {players.length === 0 && <p className="py-3 text-zinc-600">No players yet</p>}
       <PagedList
         key={side}
         label={`${match[side].name} players`}
@@ -55,7 +55,7 @@ function Sides({ match }) {
         row={3}
         column={15}
         renderItem={({ id, name }, index) => (
-          <li key={id} className="flex items-center gap-3 border-b border-slate-200">
+          <li key={id} className="flex items-center gap-3 border-b border-zinc-200">
             <span className="w-6 text-right font-bold text-primary-700 tabular-nums">{index + 1}</span>
             <span className="min-w-0 truncate font-semibold">{name}</span>
           </li>
@@ -131,7 +131,7 @@ export function MatchPage() {
       <Card aria-label="Toss" className="flex shrink-0 items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="leading-snug font-extrabold text-ink-950">{tossSummary(match)}</p>
-          <p className="truncate text-sm text-slate-600">{match.scorer ? `Scorer: ${match.scorer.name}` : 'No scorer yet'}</p>
+          <p className="truncate text-sm text-zinc-600">{match.scorer ? `Scorer: ${match.scorer.name}` : 'No scorer yet'}</p>
         </div>
         {match.canScore && beforeFirstBall && (
           <Button variant={match.toss ? 'secondary' : 'primary'} onClick={() => setMode('toss')} className="shrink-0">

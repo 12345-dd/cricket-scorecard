@@ -15,7 +15,7 @@ export function Page({ title, hasHero = false, back, children }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 sm:px-6 lg:h-16 short:h-12">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-zinc-200/80 bg-white px-4 sm:px-6 lg:h-16 short:h-12">
         <div className="flex min-w-0 items-center gap-3">
           {back ? (
             <Link to={back.to} aria-label={back.label} title={back.label} className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-950 ring-1 ring-primary-200 ring-inset hover:bg-primary-50">
@@ -29,7 +29,7 @@ export function Page({ title, hasHero = false, back, children }) {
           <Title className={TITLE}>{title}</Title>
         </div>
         <div className="flex items-center gap-3">
-          <p className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-600 md:flex">
+          <p className="hidden items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-sm font-semibold text-zinc-600 md:flex">
             <CalendarDays size={16} className="text-ink-950" aria-hidden="true" />
             {formatToday()}
           </p>

@@ -46,7 +46,7 @@ export function SignupPage() {
         onSubmit={signUp}
         onValuesChange={(values) => setName(values.name)}
       />
-      <p className="mt-2 text-center text-slate-600 sm:mt-4">
+      <p className="mt-2 text-center text-zinc-600 sm:mt-4">
         Already have an account?{' '}
         <Link to="/login" state={state} className="inline-block py-2 font-bold text-primary-700 underline-offset-4 hover:underline">
           Log in

@@ -216,7 +216,7 @@ export function TournamentForm({ initial, submitLabel, onSubmit }) {
 
       <Card as="aside" className="hidden w-80 shrink-0 flex-col xl:flex">
         <h2 className="text-lg font-extrabold text-ink-950">How you’ll play</h2>
-        <p className="mt-1 mb-2 text-sm text-slate-600">Captains see this before they enter a team.</p>
+        <p className="mt-1 mb-2 text-sm text-zinc-600">Captains see this before they enter a team.</p>
         <RulesList rules={{ ...values.rules, wallZones: values.rules.wallZones.filter((wall) => wall.label.trim()) }} />
       </Card>
     </div>

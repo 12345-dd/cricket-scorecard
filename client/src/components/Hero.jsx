@@ -1,4 +1,4 @@
-// The blue scoreboard panel at the top of a page.
+// The scoreboard panel at the top of a page.
 // wrap: lets a long title take two lines.
 // Children (tabs or counts) sit below the title, or beside it on large screens. aside: a button on the right.
 export function Hero({ title, detail, aside, wrap = false, children }) {
@@ -8,7 +8,7 @@ export function Hero({ title, detail, aside, wrap = false, children }) {
         <h1 title={title} className={`font-display text-2xl leading-tight font-black sm:text-3xl ${wrap ? 'line-clamp-2' : 'truncate'}`}>
           {title}
         </h1>
-        {detail && <p className="truncate text-sm text-slate-200 sm:text-base">{detail}</p>}
+        {detail && <p className="truncate text-sm text-zinc-200 sm:text-base">{detail}</p>}
       </div>
       {aside && <div className="shrink-0 xl:order-last">{aside}</div>}
       {children && <div className="basis-full empty:hidden xl:basis-auto">{children}</div>}

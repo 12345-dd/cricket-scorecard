@@ -26,12 +26,12 @@ function CaptainsCard({ tournament, registration, onChanged, className }) {
   return (
     <Card aria-label="Invite captains" className={`min-w-0 flex-1 flex-col ${className}`}>
       <h2 className={HEADING}>Captains</h2>
-      <div className="mb-3 h-12 border-b border-slate-200">
+      <div className="mb-3 h-12 border-b border-zinc-200">
         <Toggle label="Accept new teams" checked={registration.open} onChange={(open) => run('PUT', '', { open })} />
       </div>
       {registration.open && (
         <>
-          <p className="mb-3 text-slate-600 short:max-lg:hidden">Captains open this link to enter their team. You approve each one.</p>
+          <p className="mb-3 text-zinc-600 short:max-lg:hidden">Captains open this link to enter their team. You approve each one.</p>
           <ShareLink
             path={`/join/${registration.token}`}
             message={`Enter your team in ${tournament.name}`}
@@ -56,7 +56,7 @@ function ScorersCard({ tournament, scoring, onChanged, className }) {
   return (
     <Card aria-label="Invite scorers" className={`min-w-0 flex-1 flex-col ${className}`}>
       <h2 className={HEADING}>Scorers</h2>
-      <p className="mb-3 text-slate-600 short:max-lg:hidden">Anyone who opens this link can be given matches to score.</p>
+      <p className="mb-3 text-zinc-600 short:max-lg:hidden">Anyone who opens this link can be given matches to score.</p>
       {scoring.token ? (
         <ShareLink path={`/score/${scoring.token}`} message={`Score matches in ${tournament.name}`} busy={busy} onReset={reset} />
       ) : (
@@ -71,10 +71,10 @@ function ScorersCard({ tournament, scoring, onChanged, className }) {
           items={scoring.scorers}
           row={3}
           renderItem={({ id, name, isOrganizer }) => (
-            <li key={id} className="flex items-center gap-3 border-b border-slate-200">
+            <li key={id} className="flex items-center gap-3 border-b border-zinc-200">
               <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
               {isOrganizer ? (
-                <span className="text-sm text-slate-600">Organizer</span>
+                <span className="text-sm text-zinc-600">Organizer</span>
               ) : (
                 <button
                   type="button"
@@ -82,7 +82,7 @@ function ScorersCard({ tournament, scoring, onChanged, className }) {
                   aria-label={`Remove ${name}`}
                   title={`Remove ${name}`}
                   onClick={() => window.confirm(`Remove ${name} as a scorer? Their matches will need someone else.`) && run('DELETE', `/${id}`)}
-                  className="grid size-11 place-items-center rounded-control text-slate-500 hover:bg-red-50 hover:text-red-700"
+                  className="grid size-11 place-items-center rounded-control text-zinc-500 hover:bg-red-50 hover:text-red-700"
                 >
                   <X size={18} aria-hidden="true" />
                 </button>

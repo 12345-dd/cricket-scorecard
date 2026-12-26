@@ -30,7 +30,7 @@ function Counts({ tournaments }) {
         const count = tournaments.filter((item) => item.roles.some((role) => roles.includes(role))).length;
         return (
           <div key={label} className="flex flex-col-reverse items-center gap-1 px-2 sm:flex-row sm:justify-center sm:gap-3 sm:px-5">
-            <dt className="text-sm font-semibold text-slate-200">{label}</dt>
+            <dt className="text-sm font-semibold text-zinc-200">{label}</dt>
             <dd>
               <PlateText size="sm" value={String(count).padStart(2, '0')} tone={count > 0 ? 'highlight' : 'light'} />
             </dd>

@@ -4,24 +4,24 @@
 /* Small phones, and laptops with a lot of browser toolbar. */
 @custom-variant short (@media (max-height: 40rem));
 
-/* One set of colours for the whole app, named by their job: bright blue, deep ink and lime.
+/* One set of colours for the whole app, named by their job: purple, deep ink and lime.
    The app's own mark is the hand-operated scoreboard: numbers hung on plates. */
 @theme {
-  --color-primary-50: #eef3ff;
-  --color-primary-100: #dfe8ff;
-  --color-primary-200: #bccdff;
-  --color-primary-500: #2f62ff;
-  --color-primary-600: #1747e0;
-  --color-primary-700: #1138b8;
-  --color-primary-800: #0d2c94;
+  --color-primary-50: #f7f1fd;
+  --color-primary-100: #eee1fb;
+  --color-primary-200: #dabff5;
+  --color-primary-500: #9333ea;
+  --color-primary-600: #6d1fb0;
+  --color-primary-700: #56178d;
+  --color-primary-800: #3f1069;
 
-  --color-ink-900: #111d52;
-  --color-ink-950: #0a1440;
+  --color-ink-900: #35104f;
+  --color-ink-950: #220a35;
 
   --color-highlight-300: #e5ff70;
   --color-highlight-400: #d9f84a;
 
-  --color-surface: #f4f6fa;
+  --color-surface: #f7f5f9;
 
   /* Corners of buttons and other controls. */
   --radius-control: 9999px;
@@ -51,7 +51,7 @@
   }
 
   body {
-    @apply overflow-hidden bg-surface font-sans text-slate-900 antialiased;
+    @apply overflow-hidden bg-surface font-sans text-zinc-900 antialiased;
   }
 
   button:not(:disabled) {

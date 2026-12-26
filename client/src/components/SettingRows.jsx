@@ -18,7 +18,7 @@ export function SettingRows({ label, rows }) {
       row={3.5}
       reveal={reveal}
       renderItem={(row) => (
-        <li key={row.key} className="border-b border-slate-200">
+        <li key={row.key} className="border-b border-zinc-200">
           {row.content}
         </li>
       )}

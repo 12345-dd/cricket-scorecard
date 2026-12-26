@@ -26,7 +26,7 @@ export function LoginPage() {
     <AuthLayout board={BOARD} title="Welcome back">
       <GoogleSignIn />
       <AuthForm fields={FIELDS} schema={loginSchema} submitLabel="Log in" busyLabel="Logging in…" onSubmit={logIn} />
-      <p className="mt-2 text-center text-slate-600 sm:mt-4">
+      <p className="mt-2 text-center text-zinc-600 sm:mt-4">
         New here?{' '}
         <Link to="/signup" state={state} className="inline-block py-2 font-bold text-primary-700 underline-offset-4 hover:underline">
           Create an account
