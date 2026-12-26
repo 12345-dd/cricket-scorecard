@@ -1,7 +1,7 @@
 // The log is append-only: [{ id, event }]. Undo and edit add revisions, and the
 // current innings is whatever remains after applying them in order.
 import { EVENT, REVISION } from './events.js';
-import { applyEvent, createInnings, ScoringError, toSnapshot } from './scoring.engine.js';
+import { computeInnings, ScoringError } from './scoring.engine.js';
 
 export function resolveLog(entries) {
   let active = [];
@@ -31,20 +31,7 @@ export function resolveLog(entries) {
   return active;
 }
 
-function replay(setup, events) {
-  let state = createInnings(setup);
-  for (const event of events) {
-    try {
-      state = applyEvent(state, event);
-    } catch (error) {
-      if (error instanceof ScoringError) error.eventId = event.id;
-      throw error;
-    }
-  }
-  return toSnapshot(state);
-}
-
-export const computeInningsFromLog = (setup, entries) => replay(setup, resolveLog(entries));
+export const computeInningsFromLog = (setup, entries) => computeInnings(setup, resolveLog(entries));
 
 // Undoes one step, such as picking the wrong batter.
 export function undoLastAction(entries) {

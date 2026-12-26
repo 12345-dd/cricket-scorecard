@@ -4,6 +4,7 @@ import {
 } from '@cricket/shared';
 import { AppError } from '../../utils/app-error.js';
 import { isDuplicate } from '../../utils/is-duplicate.js';
+import { deleteLogs } from '../scoring/scoring.service.js';
 import { Player } from '../teams/player.model.js';
 import { Team } from '../teams/team.model.js';
 import { Membership } from '../tournaments/membership.model.js';
@@ -30,6 +31,8 @@ const presentMatch = (match, { userId, isOrganizer }) => ({
   scorer: match.scorerId && { id: match.scorerId.id, name: match.scorerId.name },
   canScore: isOrganizer || match.scorerId?.id === userId,
   toss: match.toss && { winner: match.toss.winner, decision: match.toss.decision },
+  score: match.score,
+  result: match.result,
 });
 
 // Matches with no day come last, and matches with no time come last on their day.
@@ -109,9 +112,14 @@ export async function deleteMatch(match) {
   if (deletedCount === 0) {
     throw new AppError(409, 'MATCH_STARTED', 'The toss is done. Clear the toss before deleting this match');
   }
+  await deleteLogs([match._id]);
 }
 
-export const deleteUnplayedMatches = (tournamentId) => Match.deleteMany({ tournamentId, status: SCHEDULED });
+export async function deleteUnplayedMatches(tournamentId) {
+  const matchIds = await Match.distinct('_id', { tournamentId, status: SCHEDULED });
+  await Match.deleteMany({ _id: { $in: matchIds }, status: SCHEDULED });
+  await deleteLogs(matchIds);
+}
 
 async function pickSide(teamId, playerIds, rules) {
   const players = await Player.find({ _id: { $in: playerIds }, teamId });
@@ -138,7 +146,7 @@ export async function recordToss(match, { winner, decision, home, away }) {
   }
   const { matchedCount } = await Match.updateOne(
     { _id: match._id, status: { $in: [SCHEDULED, TOSS] } },
-    { status: TOSS, toss: { winner, decision }, home: homeSide.picks, away: awaySide.picks, rules },
+    { status: TOSS, toss: { winner, decision }, home: homeSide.picks, away: awaySide.picks, rules, score: [] },
   );
   if (matchedCount === 0) throw alreadyStarted();
 }
@@ -146,7 +154,7 @@ export async function recordToss(match, { winner, decision, home, away }) {
 export async function clearToss(match) {
   const { matchedCount } = await Match.updateOne(
     { _id: match._id, status: { $in: [SCHEDULED, TOSS] } },
-    { status: SCHEDULED, toss: null, home: [], away: [], rules: null },
+    { status: SCHEDULED, toss: null, home: [], away: [], rules: null, score: [] },
   );
   if (matchedCount === 0) throw alreadyStarted();
 }

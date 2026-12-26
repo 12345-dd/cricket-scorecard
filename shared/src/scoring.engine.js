@@ -506,6 +506,13 @@ export function toSnapshot(state) {
 
 export function computeInnings(setup, events) {
   const state = createInnings(setup);
-  for (const event of events) applyTo(state, event);
+  for (const event of events) {
+    try {
+      applyTo(state, event);
+    } catch (error) {
+      if (error instanceof ScoringError) error.eventId = event.id;
+      throw error;
+    }
+  }
   return toSnapshot(state);
 }

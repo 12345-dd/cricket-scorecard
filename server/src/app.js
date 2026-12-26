@@ -13,7 +13,7 @@ import { createHealthRouter } from './modules/health/health.routes.js';
 import { createScorerInvitesRouter } from './modules/tournaments/scorer-invites.routes.js';
 import { createTournamentsRouter } from './modules/tournaments/tournaments.routes.js';
 
-export function createApp({ env, getDatabaseState, googleKeys }) {
+export function createApp({ env, getDatabaseState, googleKeys, publish = () => {} }) {
   const app = express();
   const tokens = createTokens(env.JWT_SECRET);
   const requireAuth = createRequireAuth(tokens);
@@ -36,7 +36,7 @@ export function createApp({ env, getDatabaseState, googleKeys }) {
     }),
   );
   app.use('/api/tournaments/:tournamentId/teams', requireAuth, createTeamsRouter());
-  app.use('/api/tournaments/:tournamentId/matches', requireAuth, createMatchesRouter());
+  app.use('/api/tournaments/:tournamentId/matches', requireAuth, createMatchesRouter({ publish }));
   app.use('/api/tournaments', requireAuth, createTournamentsRouter());
   app.use('/api/registrations', createRegistrationsRouter({ requireAuth }));
   app.use('/api/scorer-invites', createScorerInvitesRouter({ requireAuth }));

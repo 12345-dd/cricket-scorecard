@@ -31,6 +31,10 @@ const matchSchema = new mongoose.Schema(
     away: [pickSchema],
     // A copy, so changing the tournament's rules never changes a match that has begun.
     rules: { type: Mixed, default: null },
+    // A summary of the scoring log, for lists. The log itself is in MatchEvent.
+    lastSeq: { type: Number, default: 0 },
+    score: { type: Mixed, default: [] },
+    result: { type: Mixed, default: null },
   },
   { timestamps: true },
 );

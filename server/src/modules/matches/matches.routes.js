@@ -1,10 +1,14 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { createFixturesSchema, matchDetailsSchema, ROLE, tossSchema } from '@cricket/shared';
+import {
+  addEntriesSchema, createFixturesSchema, matchDetailsSchema, ROLE, tossSchema,
+} from '@cricket/shared';
 import { requireTournamentRole } from '../../middleware/require-tournament-role.js';
 import { validateBody } from '../../middleware/validate-body.js';
 import { AppError } from '../../utils/app-error.js';
 import { Membership } from '../tournaments/membership.model.js';
+import { addEntries, getScoring } from '../scoring/scoring.service.js';
+import { openTournament } from '../tournaments/tournaments.service.js';
 import { Match } from './match.model.js';
 import {
   clearToss, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, listMatches, recordToss, updateMatch,
@@ -25,7 +29,7 @@ async function loadScoredMatch(req, res, next) {
   next();
 }
 
-export function createMatchesRouter() {
+export function createMatchesRouter({ publish }) {
   const router = Router({ mergeParams: true });
   const organizerOnly = requireTournamentRole(ROLE.ORGANIZER);
 
@@ -49,22 +53,41 @@ export function createMatchesRouter() {
 
   router.put('/:matchId', organizerOnly, loadScoredMatch, validateBody(matchDetailsSchema), async (req, res) => {
     await updateMatch(req.match, req.body);
+    publish(req.match.id, 'match:changed');
     res.status(204).end();
   });
 
   router.delete('/:matchId', organizerOnly, loadScoredMatch, async (req, res) => {
     await deleteMatch(req.match);
+    publish(req.match.id, 'match:changed');
     res.status(204).end();
   });
 
   router.put('/:matchId/toss', loadScoredMatch, validateBody(tossSchema), async (req, res) => {
     await recordToss(req.match, req.body);
+    publish(req.match.id, 'match:changed');
     res.status(204).end();
   });
 
   router.delete('/:matchId/toss', loadScoredMatch, async (req, res) => {
     await clearToss(req.match);
+    publish(req.match.id, 'match:changed');
     res.status(204).end();
+  });
+
+  router.get('/:matchId/events', async (req, res) => {
+    const { tournamentId, matchId } = req.params;
+    await openTournament(tournamentId, req.userId);
+    const match = mongoose.isValidObjectId(matchId) && (await Match.findOne({ _id: matchId, tournamentId }));
+    if (!match) throw new AppError(404, 'NOT_FOUND', 'This match is no longer in the fixtures');
+    res.json(await getScoring(match));
+  });
+
+  router.post('/:matchId/events', loadScoredMatch, validateBody(addEntriesSchema), async (req, res) => {
+    const { summary, entries } = await addEntries(req.match._id, req.userId, req.body.entries);
+    // Entries sent again are published again. Watchers skip those they already have.
+    publish(req.match.id, 'match:entries', { ...summary, entries });
+    res.json(summary);
   });
 
   return router;

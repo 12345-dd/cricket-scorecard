@@ -2,10 +2,14 @@ import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase, getDatabaseState } from './config/database.js';
 import { loadEnv } from './config/env.js';
+import { createTokens } from './modules/auth/tokens.js';
+import { createLive } from './modules/scoring/live.js';
 
 const env = loadEnv();
 const shutdown = new AbortController();
-const server = createServer(createApp({ env, getDatabaseState }));
+const live = createLive({ tokens: createTokens(env.JWT_SECRET), getDatabaseState });
+const server = createServer(createApp({ env, getDatabaseState, publish: live.publish }));
+live.attach(server);
 
 server.on('error', (error) => {
   console.error(`Server failed: ${error.message}`);
@@ -19,7 +23,8 @@ connectDatabase(env.MONGODB_URI, { signal: shutdown.signal });
 for (const event of ['SIGINT', 'SIGTERM']) {
   process.once(event, () => {
     shutdown.abort();
-    server.close(async () => {
+    // Disconnects everyone watching, then closes the server itself.
+    live.close().then(async () => {
       await disconnectDatabase();
       process.exit(0);
     });
