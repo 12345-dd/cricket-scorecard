@@ -1,5 +1,7 @@
 export * from './events.js';
+export * from './event.log.js';
 export * from './match.result.js';
+export * from './nrr.js';
 export * from './rules.presets.js';
 export * from './schemas/event.schema.js';
 export * from './schemas/health.schema.js';

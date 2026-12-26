@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+const wallZoneSchema = z.strictObject({
+  id: z.string().min(1).max(40),
+  label: z.string().trim().min(1).max(40),
+  runs: z.number().int().min(1).max(6),
+});
+
 export const rulesSchema = z
   .strictObject({
     oversPerInnings: z.number().int().min(1).max(50),
@@ -10,6 +16,18 @@ export const rulesSchema = z
     wideRuns: z.number().int().min(0).max(5),
     noBallRuns: z.number().int().min(0).max(5),
     freeHitOnNoBall: z.boolean(),
+    // When off, a wide still scores but uses up a ball of the over.
+    rebowlWides: z.boolean(),
+    lastManStands: z.boolean(),
+    // Taken off the team total for each wicket.
+    wicketPenaltyRuns: z.number().int().min(0).max(10),
+    // Runs awarded when the ball comes off the bat and hits a wall.
+    wallZones: z
+      .array(wallZoneSchema)
+      .max(8)
+      .refine((zones) => new Set(zones.map((zone) => zone.id)).size === zones.length, {
+        message: 'Wall ids must be unique',
+      }),
   })
   .refine(
     (rules) =>

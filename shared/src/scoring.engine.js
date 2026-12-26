@@ -6,6 +6,7 @@ import {
   EVENT,
   INNINGS_END,
   RUNS_FROM,
+  SIDE,
   WICKET_END,
 } from './events.js';
 
@@ -45,7 +46,14 @@ function check(condition, code, message) {
   if (!condition) throw new ScoringError(code, message);
 }
 
-export function createInnings({ rules, battingLineup, bowlingLineup, target = null }) {
+// penaltyRuns: runs the batting side was awarded while it was bowling.
+export function createInnings({
+  rules,
+  battingLineup,
+  bowlingLineup,
+  target = null,
+  penaltyRuns = 0,
+}) {
   for (const lineup of [battingLineup, bowlingLineup]) {
     check(
       lineup.length >= 2 && lineup.length <= rules.playersPerSide,
@@ -62,10 +70,13 @@ export function createInnings({ rules, battingLineup, bowlingLineup, target = nu
     bowlingLineup: [...bowlingLineup],
     target,
     endReason: null,
-    runs: 0,
+    runs: penaltyRuns,
     wickets: 0,
+    // Balls that count towards the over, which includes wides when they are not re-bowled.
     legalBalls: 0,
-    extras: { wides: 0, noBalls: 0, byes: 0, legByes: 0 },
+    extras: { wides: 0, noBalls: 0, byes: 0, legByes: 0, penalties: penaltyRuns },
+    wicketDeductions: 0,
+    penaltyRunsConceded: 0,
     strikerId: null,
     nonStrikerId: null,
     bowlerId: null,
@@ -84,15 +95,42 @@ const currentOver = (state) => {
 const lastCompletedOver = (state) => state.overs.findLast((over) => over.complete);
 const findPlayer = (list, playerId) => list.find((entry) => entry.playerId === playerId);
 
+const maxWickets = ({ rules, battingLineup }) =>
+  battingLineup.length - (rules.lastManStands ? 0 : 1);
+
+// True once everyone has had a turn and one batter is left. A retired hurt batter may still rejoin.
+const isLastManStanding = (state) =>
+  state.rules.lastManStands &&
+  state.batters.length === state.battingLineup.length &&
+  Boolean(state.strikerId) !== Boolean(state.nonStrikerId);
+
+const hasBatters = (state) =>
+  Boolean(state.strikerId && state.nonStrikerId) || isLastManStanding(state);
+
 function swapStrike(state) {
   [state.strikerId, state.nonStrikerId] = [state.nonStrikerId, state.strikerId];
 }
 
-function addWicket(state, playerId, dismissal) {
+const newBatter = (playerId) => ({
+  playerId,
+  status: 'BATTING',
+  runs: 0,
+  balls: 0,
+  fours: 0,
+  sixes: 0,
+  dismissal: null,
+});
+
+function addWicket(state, playerId, { kind, bowlerId = null, fielderId = null }) {
   const batter = findPlayer(state.batters, playerId);
   batter.status = 'OUT';
-  batter.dismissal = dismissal;
+  batter.dismissal = { kind, bowlerId, fielderId };
   state.wickets += 1;
+  // Retiring is the batter's own choice, so it costs a wicket but no runs.
+  if (kind !== DISMISSAL.RETIRED_OUT) {
+    state.runs -= state.rules.wicketPenaltyRuns;
+    state.wicketDeductions += state.rules.wicketPenaltyRuns;
+  }
   state.fallOfWickets.push({
     wicket: state.wickets,
     playerId,
@@ -105,7 +143,7 @@ function endIfFinished(state) {
   const { rules, target } = state;
   if (target !== null && state.runs >= target) {
     state.endReason = INNINGS_END.TARGET_REACHED;
-  } else if (state.wickets >= state.battingLineup.length - 1) {
+  } else if (state.wickets >= maxWickets(state)) {
     state.endReason = INNINGS_END.ALL_OUT;
   } else if (state.legalBalls >= rules.oversPerInnings * rules.ballsPerOver) {
     state.endReason = INNINGS_END.OVERS_COMPLETE;
@@ -121,15 +159,7 @@ function batterIn(state, { playerId }) {
     check(existing.status === 'RETIRED_HURT', 'ALREADY_BATTED', 'Batter is already in or out');
     existing.status = 'BATTING';
   } else {
-    state.batters.push({
-      playerId,
-      status: 'BATTING',
-      runs: 0,
-      balls: 0,
-      fours: 0,
-      sixes: 0,
-      dismissal: null,
-    });
+    state.batters.push(newBatter(playerId));
   }
 
   if (!state.strikerId) state.strikerId = playerId;
@@ -144,10 +174,39 @@ function batterRetired(state, { playerId, out }) {
   else state.nonStrikerId = null;
 
   if (out) {
-    addWicket(state, playerId, { kind: DISMISSAL.RETIRED_OUT, bowlerId: null, fielderId: null });
+    addWicket(state, playerId, { kind: DISMISSAL.RETIRED_OUT });
     endIfFinished(state);
   } else {
     findPlayer(state.batters, playerId).status = 'RETIRED_HURT';
+  }
+}
+
+function nonStrikerRunOut(state) {
+  check(state.strikerId && state.nonStrikerId, 'BATTER_NEEDED', 'There is no non-striker');
+  check(state.bowlerId, 'BOWLER_NEEDED', 'Choose a bowler first');
+  addWicket(state, state.nonStrikerId, { kind: DISMISSAL.RUN_OUT, fielderId: state.bowlerId });
+  state.nonStrikerId = null;
+  endIfFinished(state);
+}
+
+function batterTimedOut(state, { playerId }) {
+  check(state.battingLineup.includes(playerId), 'NOT_IN_LINEUP', 'Batter is not in the lineup');
+  check(!state.strikerId || !state.nonStrikerId, 'NO_VACANCY', 'Two batters are already in');
+  check(!findPlayer(state.batters, playerId), 'ALREADY_BATTED', 'Batter is already in or out');
+  state.batters.push(newBatter(playerId));
+  addWicket(state, playerId, { kind: DISMISSAL.TIMED_OUT });
+  endIfFinished(state);
+}
+
+function penaltyRuns(state, { awardedTo, runs = 5 }) {
+  if (awardedTo === SIDE.BATTING) {
+    state.runs += runs;
+    state.extras.penalties += runs;
+    endIfFinished(state);
+  } else {
+    // They belong to the other side's innings, which raises the target if it is already over.
+    state.penaltyRunsConceded += runs;
+    if (state.target !== null) state.target += runs;
   }
 }
 
@@ -169,6 +228,14 @@ function bowlerChanged(state, { playerId }) {
     `Bowler has already bowled ${maxOversPerBowler} overs`,
   );
   state.bowlerId = playerId;
+}
+
+function wallRunsFor(state, { wallZoneId, fromBat, boundary }) {
+  if (!wallZoneId) return 0;
+  const zone = state.rules.wallZones.find(({ id }) => id === wallZoneId);
+  check(zone, 'UNKNOWN_WALL', 'This wall is not in the match rules');
+  check(fromBat && !boundary, 'INVALID_WALL_HIT', 'Wall runs only count off the bat, without a boundary');
+  return zone.runs;
 }
 
 function checkWicketAllowed(state, { kind, runs, wicket }) {
@@ -220,25 +287,35 @@ function delivery(state, event) {
     runs = 0,
     runsFrom = RUNS_FROM.BAT,
     boundary = false,
+    wallZoneId = null,
     wicket = null,
   } = event;
 
-  check(state.strikerId && state.nonStrikerId, 'BATTER_NEEDED', 'Choose the next batter first');
+  check(hasBatters(state), 'BATTER_NEEDED', 'Choose the next batter first');
   check(state.bowlerId, 'BOWLER_NEEDED', 'Choose a bowler first');
-  if (wicket) checkWicketAllowed(state, { kind, runs, wicket });
 
-  const isLegal = kind === LEGAL;
+  const countsInOver = kind === LEGAL || (kind === WIDE && !rules.rebowlWides);
   const fromBat = kind !== WIDE && runsFrom === RUNS_FROM.BAT;
+  const wallRuns = wallRunsFor(state, { wallZoneId, fromBat, boundary });
+  if (wicket) checkWicketAllowed(state, { kind, runs: runs + wallRuns, wicket });
+  check(
+    !isLastManStanding(state) || (runs % 2 === 0 && wallRuns % 2 === 0),
+    'LAST_MAN_ODD_RUNS',
+    'The last batter can only score even runs',
+  );
+
   const isBye = kind !== WIDE && !fromBat;
   const penalty = kind === WIDE ? rules.wideRuns : kind === NO_BALL ? rules.noBallRuns : 0;
-  const total = runs + penalty;
+  const total = runs + wallRuns + penalty;
   const conceded = isBye ? penalty : total;
 
   let over = currentOver(state);
   if (!over) {
     over = {
       number: state.overs.length + 1,
+      // Runs off the bat and extras, before wicket deductions. totalAfter is the team total.
       runs: 0,
+      totalAfter: 0,
       conceded: 0,
       wickets: 0,
       legalBalls: 0,
@@ -272,9 +349,11 @@ function delivery(state, event) {
   const striker = findPlayer(state.batters, state.strikerId);
   if (kind !== WIDE) striker.balls += 1;
   if (fromBat) {
-    striker.runs += runs;
-    if (boundary && runs === 4) striker.fours += 1;
-    if (boundary && runs === 6) striker.sixes += 1;
+    // A wall declared as 4 or 6 counts as a four or six.
+    const hit = boundary ? runs : wallRuns;
+    striker.runs += runs + wallRuns;
+    if (hit === 4) striker.fours += 1;
+    if (hit === 6) striker.sixes += 1;
   }
 
   bowler.runs += conceded;
@@ -286,10 +365,12 @@ function delivery(state, event) {
   over.conceded += conceded;
   if (wicket) over.wickets += 1;
   over.balls.push({
+    id: event.id ?? null,
     kind,
     runs,
     runsFrom: kind === WIDE ? null : runsFrom,
     boundary,
+    wallZoneId,
     total,
     wicket: wicket?.kind ?? null,
     freeHit: state.freeHit,
@@ -297,7 +378,7 @@ function delivery(state, event) {
     bowlerId: state.bowlerId,
   });
 
-  if (isLegal) {
+  if (countsInOver) {
     state.legalBalls += 1;
     bowler.legalBalls += 1;
     over.legalBalls += 1;
@@ -305,9 +386,10 @@ function delivery(state, event) {
 
   // A wide on a free hit does not use the free hit up.
   if (kind === NO_BALL) state.freeHit = rules.freeHitOnNoBall;
-  else if (isLegal) state.freeHit = false;
+  else if (kind === LEGAL) state.freeHit = false;
 
   if (wicket) takeWicket(state, wicket, state.bowlerId);
+  // Wall runs are awarded, not run, so they do not change the strike.
   else if (runs % 2 === 1) swapStrike(state);
 
   if (over.legalBalls === rules.ballsPerOver) {
@@ -329,12 +411,19 @@ const HANDLERS = {
   [EVENT.INNINGS_CLOSED]: (state, { reason }) => {
     state.endReason = reason;
   },
+  [EVENT.NON_STRIKER_RUN_OUT]: nonStrikerRunOut,
+  [EVENT.BATTER_TIMED_OUT]: batterTimedOut,
+  [EVENT.PENALTY_RUNS]: penaltyRuns,
 };
 
 function applyTo(state, event) {
   check(Object.hasOwn(HANDLERS, event.type), 'UNKNOWN_EVENT', `Unknown event: ${event.type}`);
   check(!state.endReason, 'INNINGS_OVER', 'The innings is over');
   HANDLERS[event.type](state, event);
+
+  if (isLastManStanding(state) && !state.strikerId) swapStrike(state);
+  const over = state.overs.at(-1);
+  if (over) over.totalAfter = state.runs;
 }
 
 // Copies only what handlers modify. Finished overs, balls and dismissals never change, so they are shared.
@@ -378,8 +467,9 @@ export function toSnapshot(state) {
     endReason,
     runs: state.runs,
     wickets: state.wickets,
-    wicketsInHand: state.battingLineup.length - 1 - state.wickets,
+    wicketsInHand: maxWickets(state) - state.wickets,
     legalBalls,
+    ballsPerOver,
     oversText: formatOvers(legalBalls, ballsPerOver),
     ballsRemaining,
     runRate: perOver(state.runs, legalBalls, ballsPerOver),
@@ -387,11 +477,14 @@ export function toSnapshot(state) {
     runsNeeded,
     requiredRunRate:
       runsNeeded === null || endReason ? null : perOver(runsNeeded, ballsRemaining, ballsPerOver),
-    extras: { ...extras, total: extras.wides + extras.noBalls + extras.byes + extras.legByes },
+    extras: { ...extras, total: extras.wides + extras.noBalls + extras.byes + extras.legByes + extras.penalties },
+    wicketDeductions: state.wicketDeductions,
+    penaltyRunsConceded: state.penaltyRunsConceded,
     strikerId: state.strikerId,
     nonStrikerId: state.nonStrikerId,
     bowlerId: state.bowlerId,
-    needsBatter: !endReason && !(state.strikerId && state.nonStrikerId),
+    needsBatter: !endReason && !hasBatters(state),
+    lastManStanding: !endReason && isLastManStanding(state),
     needsBowler: !endReason && !state.bowlerId,
     freeHit: !endReason && state.freeHit,
     batters: state.batters.map((batter) => ({

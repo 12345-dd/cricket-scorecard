@@ -4,7 +4,9 @@ import {
   DISMISSAL,
   EVENT,
   INNINGS_END,
+  REVISION,
   RUNS_FROM,
+  SIDE,
   WICKET_END,
 } from '../events.js';
 
@@ -39,6 +41,8 @@ const deliverySchema = z
     runsFrom: z.enum(RUNS_FROM).default(RUNS_FROM.BAT),
     // True only for a direct boundary, not for overthrows that reach the rope.
     boundary: z.boolean().default(false),
+    // Adds that wall's declared runs to any runs the batters ran.
+    wallZoneId: z.string().min(1).nullable().default(null),
     wicket: z.discriminatedUnion('kind', [strikerDismissal, eitherBatterDismissal]).nullable().default(null),
   })
   .refine((ball) => !ball.boundary || ball.runs === 4 || ball.runs === 6, {
@@ -57,8 +61,33 @@ export const scoringEventSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal(EVENT.BOWLER_CHANGED), playerId }),
   z.strictObject({ type: z.literal(EVENT.STRIKE_SWAPPED) }),
   deliverySchema,
+  // The bowler runs out a non-striker who leaves early. Not a ball of the over.
+  z.strictObject({ type: z.literal(EVENT.NON_STRIKER_RUN_OUT) }),
+  z.strictObject({ type: z.literal(EVENT.BATTER_TIMED_OUT), playerId }),
+  z.strictObject({
+    type: z.literal(EVENT.PENALTY_RUNS),
+    awardedTo: z.enum(SIDE),
+    runs: z.number().int().min(1).max(10).default(5),
+  }),
   z.strictObject({
     type: z.literal(EVENT.INNINGS_CLOSED),
     reason: z.enum([INNINGS_END.NO_BATTERS_LEFT, INNINGS_END.ABANDONED]),
   }),
 ]);
+
+const targetIds = z.array(z.string().min(1)).min(1).max(20);
+
+export const revisionSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal(REVISION.EVENTS_VOIDED), targetIds }),
+  z.strictObject({
+    type: z.literal(REVISION.EVENTS_REPLACED),
+    targetIds,
+    // Several, because changing a ball to a wicket also needs the new batter.
+    replacements: z.array(scoringEventSchema).min(1).max(20),
+  }),
+]);
+
+export const logEntrySchema = z.strictObject({
+  id: z.uuid(),
+  event: z.union([scoringEventSchema, revisionSchema]),
+});

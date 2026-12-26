@@ -5,6 +5,20 @@ export const EVENT = Object.freeze({
   STRIKE_SWAPPED: 'STRIKE_SWAPPED',
   DELIVERY: 'DELIVERY',
   INNINGS_CLOSED: 'INNINGS_CLOSED',
+  NON_STRIKER_RUN_OUT: 'NON_STRIKER_RUN_OUT',
+  BATTER_TIMED_OUT: 'BATTER_TIMED_OUT',
+  PENALTY_RUNS: 'PENALTY_RUNS',
+});
+
+// These change the log itself. Nothing already in the log is ever edited or deleted.
+export const REVISION = Object.freeze({
+  EVENTS_VOIDED: 'EVENTS_VOIDED',
+  EVENTS_REPLACED: 'EVENTS_REPLACED',
+});
+
+export const SIDE = Object.freeze({
+  BATTING: 'BATTING',
+  BOWLING: 'BOWLING',
 });
 
 export const DELIVERY_KIND = Object.freeze({
@@ -29,6 +43,7 @@ export const DISMISSAL = Object.freeze({
   OBSTRUCTING_FIELD: 'OBSTRUCTING_FIELD',
   HIT_BALL_TWICE: 'HIT_BALL_TWICE',
   RETIRED_OUT: 'RETIRED_OUT',
+  TIMED_OUT: 'TIMED_OUT',
 });
 
 export const WICKET_END = Object.freeze({

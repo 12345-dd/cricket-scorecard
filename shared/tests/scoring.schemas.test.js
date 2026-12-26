@@ -19,10 +19,18 @@ describe('rulesSchema', () => {
   });
 });
 
+it('rejects two walls with the same id', () => {
+  const wall = { id: 'side', label: 'Side wall', runs: 1 };
+  const withWalls = (...wallZones) => rulesSchema.safeParse({ ...RULES_PRESETS.BOX_CRICKET, wallZones });
+  expect(withWalls(wall, { ...wall, id: 'back' }).success).toBe(true);
+  expect(withWalls(wall, wall).success).toBe(false);
+});
+
 describe('scoringEventSchema', () => {
   it('fills in delivery defaults', () => {
     expect(scoringEventSchema.parse({ type: 'DELIVERY' })).toEqual({
-      type: 'DELIVERY', kind: 'LEGAL', runs: 0, runsFrom: 'BAT', boundary: false, wicket: null,
+      type: 'DELIVERY', kind: 'LEGAL', runs: 0, runsFrom: 'BAT', boundary: false, wallZoneId: null,
+      wicket: null,
     });
   });
 

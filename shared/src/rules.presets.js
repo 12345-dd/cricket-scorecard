@@ -7,6 +7,10 @@ export const RULES_PRESETS = Object.freeze({
     wideRuns: 1,
     noBallRuns: 1,
     freeHitOnNoBall: true,
+    rebowlWides: true,
+    lastManStands: false,
+    wicketPenaltyRuns: 0,
+    wallZones: Object.freeze([]),
   }),
   BOX_CRICKET: Object.freeze({
     oversPerInnings: 6,
@@ -16,5 +20,9 @@ export const RULES_PRESETS = Object.freeze({
     wideRuns: 1,
     noBallRuns: 1,
     freeHitOnNoBall: false,
+    rebowlWides: true,
+    lastManStands: true,
+    wicketPenaltyRuns: 0,
+    wallZones: Object.freeze([]),
   }),
 });
