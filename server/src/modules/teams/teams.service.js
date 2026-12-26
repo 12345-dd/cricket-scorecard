@@ -1,6 +1,7 @@
 import { MAX_SQUAD, nameKey, ROLE, TEAM_STATUS } from '@cricket/shared';
 import { AppError } from '../../utils/app-error.js';
 import { isDuplicate } from '../../utils/is-duplicate.js';
+import { Match } from '../matches/match.model.js';
 import { User } from '../auth/user.model.js';
 import { Membership } from '../tournaments/membership.model.js';
 import { Tournament } from '../tournaments/tournament.model.js';
@@ -114,8 +115,15 @@ export async function updateTeam(team, { name, shortName }) {
   }
 }
 
+async function requireNoFixtures(team) {
+  if (await Match.exists({ tournamentId: team.tournamentId, $or: [{ homeId: team._id }, { awayId: team._id }] })) {
+    throw new AppError(409, 'IN_FIXTURES', `${team.name} is in the fixtures. Delete its matches first`);
+  }
+}
+
 // The captain's role follows the team's approval.
 export async function setTeamStatus(team, status) {
+  if (status !== TEAM_STATUS.APPROVED) await requireNoFixtures(team);
   await Team.updateOne({ _id: team._id }, { status });
   if (!team.captainId) return;
   const role = { tournamentId: team.tournamentId, userId: team.captainId, role: ROLE.CAPTAIN };
@@ -124,6 +132,7 @@ export async function setTeamStatus(team, status) {
 }
 
 export async function removeTeam(team) {
+  await requireNoFixtures(team);
   if (team.captainId) {
     const { tournamentId, captainId } = team;
     await Membership.deleteOne({ tournamentId, userId: captainId, role: ROLE.CAPTAIN });
@@ -150,4 +159,10 @@ export async function addPlayers(team, names) {
   }
 }
 
-export const removePlayer = (team, playerId) => Player.deleteOne({ _id: playerId, teamId: team._id });
+export async function removePlayer(team, playerId) {
+  const { tournamentId } = team;
+  if (await Match.exists({ tournamentId, $or: [{ 'home.playerId': playerId }, { 'away.playerId': playerId }] })) {
+    throw new AppError(409, 'IN_MATCH', 'This player is in the side for a match, so they stay in the squad');
+  }
+  await Player.deleteOne({ _id: playerId, teamId: team._id });
+}

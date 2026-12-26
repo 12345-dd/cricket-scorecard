@@ -14,8 +14,15 @@ const tournamentSchema = new mongoose.Schema(
       token: { type: String, required: true, unique: true },
       open: { type: Boolean, default: true },
     },
+    // Anyone signed in who opens this link becomes a scorer.
+    scorerToken: { type: String },
   },
   { timestamps: true },
+);
+
+tournamentSchema.index(
+  { scorerToken: 1 },
+  { unique: true, partialFilterExpression: { scorerToken: { $exists: true } } },
 );
 
 export const Tournament = mongoose.model('Tournament', tournamentSchema);

@@ -1,5 +1,6 @@
 export * from './events.js';
 export * from './event.log.js';
+export * from './fixtures.js';
 export * from './match.result.js';
 export * from './nrr.js';
 export * from './roles.js';
@@ -8,6 +9,7 @@ export * from './rules.presets.js';
 export * from './schemas/auth.schema.js';
 export * from './schemas/event.schema.js';
 export * from './schemas/health.schema.js';
+export * from './schemas/match.schema.js';
 export * from './schemas/rules.schema.js';
 export * from './schemas/team.schema.js';
 export * from './schemas/tournament.schema.js';

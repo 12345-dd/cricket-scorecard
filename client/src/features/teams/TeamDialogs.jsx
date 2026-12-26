@@ -1,29 +1,13 @@
 import { addPlayersSchema, newTeamSchema, parseSquad, teamDetailsSchema } from '@cricket/shared';
-import { Button } from '../../components/Button.jsx';
-import { Modal } from '../../components/Modal.jsx';
-import { FormError } from '../../components/PageState.jsx';
+import { DialogForm } from '../../components/DialogForm.jsx';
 import { request } from '../../lib/api.js';
+import { useForm } from '../../lib/useForm.js';
 import { SquadField } from './SquadField.jsx';
 import { TeamFields } from './TeamFields.jsx';
-import { useTeamForm } from './useTeamForm.js';
-
-function DialogForm({ title, form, submitLabel, onClose, children }) {
-  return (
-    <Modal title={title} onClose={onClose}>
-      <form noValidate onSubmit={form.submit} className="flex flex-col gap-4">
-        {children}
-        <FormError>{form.formError}</FormError>
-        <Button type="submit" disabled={form.busy}>
-          {form.busy ? 'Saving…' : submitLabel}
-        </Button>
-      </form>
-    </Modal>
-  );
-}
 
 // onSaved runs after each save, and should load the new data.
 export function AddTeamDialog({ tournamentId, onSaved, onClose }) {
-  const form = useTeamForm({
+  const form = useForm({
     schema: newTeamSchema,
     initial: { name: '', shortName: '', players: '' },
     toPayload: (values) => ({ ...values, players: parseSquad(values.players) }),
@@ -43,7 +27,7 @@ export function AddTeamDialog({ tournamentId, onSaved, onClose }) {
 }
 
 export function RenameTeamDialog({ team, path, onSaved, onClose }) {
-  const form = useTeamForm({
+  const form = useForm({
     schema: teamDetailsSchema,
     initial: { name: team.name, shortName: team.shortName },
     toPayload: (values) => values,
@@ -62,7 +46,7 @@ export function RenameTeamDialog({ team, path, onSaved, onClose }) {
 }
 
 export function AddPlayersDialog({ team, path, onSaved, onClose }) {
-  const form = useTeamForm({
+  const form = useForm({
     schema: addPlayersSchema,
     initial: { players: '' },
     toPayload: (values) => ({ players: parseSquad(values.players) }),

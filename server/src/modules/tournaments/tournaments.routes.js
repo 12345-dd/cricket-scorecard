@@ -2,11 +2,13 @@ import { Router } from 'express';
 import { registrationSchema, ROLE, tournamentSchema } from '@cricket/shared';
 import { requireTournamentRole } from '../../middleware/require-tournament-role.js';
 import { validateBody } from '../../middleware/validate-body.js';
+import { removeScorer } from './scorers.service.js';
 import {
   createTournament,
   getTournament,
   listMyTournaments,
   resetRegistrationLink,
+  resetScorerLink,
   setRegistrationOpen,
   updateTournament,
 } from './tournaments.service.js';
@@ -43,6 +45,15 @@ export function createTournamentsRouter() {
 
   router.post('/:tournamentId/registration/reset', organizerOnly, async (req, res) => {
     res.json({ registration: await resetRegistrationLink(req.params.tournamentId) });
+  });
+
+  router.post('/:tournamentId/scorers/reset', organizerOnly, async (req, res) => {
+    res.json({ scoring: await resetScorerLink(req.params.tournamentId) });
+  });
+
+  router.delete('/:tournamentId/scorers/:userId', organizerOnly, async (req, res) => {
+    await removeScorer(req.params.tournamentId, req.params.userId);
+    res.status(204).end();
   });
 
   return router;

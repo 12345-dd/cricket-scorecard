@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fieldErrors } from '@cricket/shared';
-import { useAction } from '../../lib/useAction.js';
+import { useAction } from './useAction.js';
 
 // Squad errors come back as "players" or "players.3". Both belong to the one squad box.
 function groupErrors(fields) {
@@ -9,7 +9,7 @@ function groupErrors(fields) {
   return grouped;
 }
 
-export function useTeamForm({ schema, initial, toPayload, save }) {
+export function useForm({ schema, initial, toPayload, save }) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
   const { run, busy, error } = useAction(save);

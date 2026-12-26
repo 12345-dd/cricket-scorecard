@@ -1,22 +1,23 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { parseSquad, teamRegistrationSchema } from '@cricket/shared';
 import { Button, buttonClass } from '../../components/Button.jsx';
 import { Card } from '../../components/Card.jsx';
 import { Hero } from '../../components/Hero.jsx';
-import { Logo } from '../../components/Logo.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
+import { PublicPage } from '../../components/PublicPage.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
 import { Toggle } from '../../components/Toggle.jsx';
 import { request } from '../../lib/api.js';
 import { placeAndDate } from '../../lib/format.js';
+import { useForm } from '../../lib/useForm.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { SignInLinks } from '../auth/SignInLinks.jsx';
 import { RulesList } from '../tournaments/RulesList.jsx';
 import { SquadField } from './SquadField.jsx';
 import { TeamFields } from './TeamFields.jsx';
-import { useTeamForm } from './useTeamForm.js';
 
 const HEADING = 'text-lg font-extrabold text-ink-950';
 const TABS = [
@@ -26,7 +27,7 @@ const TABS = [
 
 function EntryForm({ token, playersPerSide, onEntered }) {
   const { user } = useAuth();
-  const form = useTeamForm({
+  const form = useForm({
     schema: teamRegistrationSchema,
     initial: { name: '', shortName: '', players: '', captainPlays: true },
     toPayload: (values) => ({ ...values, players: parseSquad(values.players) }),
@@ -63,7 +64,6 @@ function EntryForm({ token, playersPerSide, onEntered }) {
 
 function EntrySheet({ token, tournament }) {
   const { user } = useAuth();
-  const { pathname } = useLocation();
   const [entered, setEntered] = useState(null);
 
   if (entered) {
@@ -90,14 +90,7 @@ function EntrySheet({ token, tournament }) {
       <div>
         <h2 className={HEADING}>Enter your team</h2>
         <p className="mt-2">You need an account so you can manage your squad.</p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Link to="/signup" state={{ from: pathname }} className={buttonClass()}>
-            Create an account
-          </Link>
-          <Link to="/login" state={{ from: pathname }} className={buttonClass('secondary')}>
-            Log in
-          </Link>
-        </div>
+        <SignInLinks />
       </div>
     );
   }
@@ -133,17 +126,10 @@ export function JoinPage() {
   usePageTitle(data?.tournament.name ?? 'Enter your team');
 
   return (
-    <div className="inside flex h-dvh flex-col">
-      <div className="flex h-14 shrink-0 items-center border-b short:h-12 border-slate-200/80 bg-white px-4 sm:px-6">
-        <Link to="/dashboard" aria-label="Cricket Scorecard home" className="rounded-lg">
-          <Logo />
-        </Link>
-      </div>
-      <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 overflow-y-auto p-3 sm:gap-4 sm:p-5 short:gap-2.5 short:p-2.5">
-        {error && !data && <LoadError error={error} onRetry={error.status === 404 ? undefined : reload} />}
-        {!error && !data && <Loading />}
-        {data && <JoinSheet token={token} tournament={data.tournament} />}
-      </main>
-    </div>
+    <PublicPage>
+      {error && !data && <LoadError error={error} onRetry={error.status === 404 ? undefined : reload} />}
+      {!error && !data && <Loading />}
+      {data && <JoinSheet token={token} tournament={data.tournament} />}
+    </PublicPage>
   );
 }

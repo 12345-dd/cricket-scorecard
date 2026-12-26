@@ -1,0 +1,42 @@
+import mongoose from 'mongoose';
+import { MATCH_STATUS, TOSS_DECISION } from '@cricket/shared';
+
+const { Mixed, ObjectId } = mongoose.Schema.Types;
+
+// The name is kept as it was on the day.
+const pickSchema = new mongoose.Schema(
+  { playerId: { type: ObjectId, required: true }, name: { type: String, required: true } },
+  { _id: false },
+);
+
+const matchSchema = new mongoose.Schema(
+  {
+    tournamentId: { type: ObjectId, required: true, ref: 'Tournament' },
+    // Home and away only tell the two teams apart.
+    homeId: { type: ObjectId, required: true, ref: 'Team' },
+    awayId: { type: ObjectId, required: true, ref: 'Team' },
+    pairKey: { type: String, required: true },
+    number: { type: Number, required: true },
+    playsOn: { type: String, default: null },
+    startsAt: { type: String, default: null },
+    scorerId: { type: ObjectId, ref: 'User', default: null },
+    status: { type: String, required: true, enum: Object.values(MATCH_STATUS), default: MATCH_STATUS.SCHEDULED },
+    // Set together at the toss.
+    toss: {
+      type: { winner: { type: String, enum: ['home', 'away'] }, decision: { type: String, enum: Object.values(TOSS_DECISION) } },
+      default: null,
+      _id: false,
+    },
+    home: [pickSchema],
+    away: [pickSchema],
+    // A copy, so changing the tournament's rules never changes a match that has begun.
+    rules: { type: Mixed, default: null },
+  },
+  { timestamps: true },
+);
+
+// Each pair of teams meets once.
+matchSchema.index({ tournamentId: 1, pairKey: 1 }, { unique: true });
+matchSchema.index({ scorerId: 1 });
+
+export const Match = mongoose.model('Match', matchSchema);

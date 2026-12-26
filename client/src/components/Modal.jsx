@@ -21,7 +21,7 @@ export function Modal({ title, onClose, children }) {
         event.preventDefault();
         onClose();
       }}
-      className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-slate-900 shadow-2xl backdrop:bg-ink-950/60 sm:p-7"
+      className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-left text-slate-900 shadow-2xl backdrop:bg-ink-950/60 sm:p-7"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 id={id} className="font-display text-2xl leading-tight font-black text-ink-950">

@@ -65,3 +65,30 @@ export function TextArea({ label, error, hint, ...input }) {
     </div>
   );
 }
+
+// options: [{ value, label }]
+export function SelectField({ label, error, hint, options, ...input }) {
+  const id = useId();
+
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-slate-700">
+        {label}
+      </label>
+      <select
+        id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error || hint ? `${id}-note` : undefined}
+        className={`min-h-11 px-3 sm:min-h-12 ${inputClass(error)}`}
+        {...input}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <FieldNote id={`${id}-note`} error={error} hint={hint} />
+    </div>
+  );
+}

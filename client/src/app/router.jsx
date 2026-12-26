@@ -6,6 +6,8 @@ import { SignupPage } from '../features/auth/SignupPage.jsx';
 import { DashboardPage } from '../features/dashboard/DashboardPage.jsx';
 import { StatusPage } from '../features/status/StatusPage.jsx';
 import { JoinPage } from '../features/teams/JoinPage.jsx';
+import { MatchPage } from '../features/matches/MatchPage.jsx';
+import { ScorerInvitePage } from '../features/matches/ScorerInvitePage.jsx';
 import { EditTournamentPage } from '../features/tournaments/EditTournamentPage.jsx';
 import { NewTournamentPage } from '../features/tournaments/NewTournamentPage.jsx';
 import { TournamentListPage } from '../features/tournaments/TournamentListPage.jsx';
@@ -16,7 +18,13 @@ import { NotFoundPage } from './NotFoundPage.jsx';
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/dashboard" replace /> },
   { path: '/status', element: <StatusPage /> },
-  { element: <SessionLoaded />, children: [{ path: '/join/:token', element: <JoinPage /> }] },
+  {
+    element: <SessionLoaded />,
+    children: [
+      { path: '/join/:token', element: <JoinPage /> },
+      { path: '/score/:token', element: <ScorerInvitePage /> },
+    ],
+  },
   {
     element: <RequireVisitor />,
     children: [
@@ -35,6 +43,7 @@ export const router = createBrowserRouter([
           { path: '/tournaments', element: <TournamentListPage /> },
           { path: '/tournaments/new', element: <NewTournamentPage /> },
           { path: '/tournaments/:tournamentId', element: <TournamentPage /> },
+          { path: '/tournaments/:tournamentId/matches/:matchId', element: <MatchPage /> },
           { path: '/tournaments/:tournamentId/edit', element: <EditTournamentPage /> },
         ],
       },

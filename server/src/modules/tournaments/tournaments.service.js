@@ -4,10 +4,12 @@ import { ROLE } from '@cricket/shared';
 import { AppError } from '../../utils/app-error.js';
 import { Team } from '../teams/team.model.js';
 import { listTeams } from '../teams/teams.service.js';
+import { Match } from '../matches/match.model.js';
+import { listScorers } from './scorers.service.js';
 import { Membership } from './membership.model.js';
 import { Tournament } from './tournament.model.js';
 
-const newRegistrationToken = () => randomBytes(16).toString('base64url');
+const newLinkToken = () => randomBytes(16).toString('base64url');
 const forbidden = () => new AppError(403, 'FORBIDDEN', 'You do not have access to this tournament');
 
 const presentTournament = ({ id, name, venue, startsOn, rules, points }) => ({
@@ -21,7 +23,8 @@ export async function createTournament(userId, details) {
   const tournament = await Tournament.create({
     ...details,
     _id: tournamentId,
-    registration: { token: newRegistrationToken(), open: true },
+    registration: { token: newLinkToken(), open: true },
+    scorerToken: newLinkToken(),
   });
   return presentTournament(tournament);
 }
@@ -49,7 +52,8 @@ export async function listMyTournaments(userId) {
   });
 }
 
-export async function getTournament(tournamentId, userId) {
+// The tournament and the user's part in it. Refuses anyone who has none.
+export async function openTournament(tournamentId, userId) {
   if (!mongoose.isValidObjectId(tournamentId)) throw forbidden();
   const [tournament, memberships, ownsTeam] = await Promise.all([
     Tournament.findById(tournamentId),
@@ -58,13 +62,24 @@ export async function getTournament(tournamentId, userId) {
   ]);
   if (!tournament || (memberships.length === 0 && !ownsTeam)) throw forbidden();
 
-  const isOrganizer = memberships.some(({ role }) => role === ROLE.ORGANIZER);
+  return { tournament, isOrganizer: memberships.some(({ role }) => role === ROLE.ORGANIZER) };
+}
+
+export async function getTournament(tournamentId, userId) {
+  const { tournament, isOrganizer } = await openTournament(tournamentId, userId);
   const { token, open } = tournament.registration;
+  const [teams, scorers, matchCount] = await Promise.all([
+    listTeams(tournamentId, { userId, isOrganizer }),
+    isOrganizer ? listScorers(tournamentId) : null,
+    Match.countDocuments({ tournamentId }),
+  ]);
   return {
     tournament: presentTournament(tournament),
     isOrganizer,
     registration: isOrganizer ? { token, open } : null,
-    teams: await listTeams(tournamentId, { userId, isOrganizer }),
+    scoring: isOrganizer ? { token: tournament.scorerToken ?? null, scorers } : null,
+    teams,
+    matchCount,
   };
 }
 
@@ -82,4 +97,10 @@ export const setRegistrationOpen = (tournamentId, open) =>
   updateRegistration(tournamentId, { 'registration.open': open });
 
 export const resetRegistrationLink = (tournamentId) =>
-  updateRegistration(tournamentId, { 'registration.token': newRegistrationToken() });
+  updateRegistration(tournamentId, { 'registration.token': newLinkToken() });
+
+export async function resetScorerLink(tournamentId) {
+  const scorerToken = newLinkToken();
+  await Tournament.updateOne({ _id: tournamentId }, { scorerToken });
+  return { token: scorerToken };
+}

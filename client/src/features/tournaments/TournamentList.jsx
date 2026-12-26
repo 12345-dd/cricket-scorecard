@@ -2,34 +2,18 @@ import { ChevronRight, Trophy } from 'lucide-react';
 import { Link } from 'react-router';
 import { ROLE } from '@cricket/shared';
 import { buttonClass } from '../../components/Button.jsx';
+import { DateTile } from '../../components/DateTile.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
-import { dayAndMonth } from '../../lib/format.js';
 import { StatusBadge } from '../teams/StatusBadge.jsx';
 
-// The first day, like a page of a tear-off calendar.
-function DateTile({ date }) {
-  if (!date) {
-    return (
-      <span className="grid size-13 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-600">
-        <Trophy size={22} aria-hidden="true" />
-      </span>
-    );
-  }
-  const { day, month } = dayAndMonth(date);
-  return (
-    <span className="flex size-13 shrink-0 flex-col items-center overflow-hidden rounded-xl bg-primary-50 text-ink-950">
-      <span className="w-full bg-primary-600 py-0.5 text-center text-xs leading-tight font-bold text-white">{month}</span>
-      <span className="my-auto text-xl leading-none font-extrabold tabular-nums">{day}</span>
-    </span>
-  );
-}
-
 function TournamentRow({ tournament: { id, name, venue, startsOn, roles, myTeam } }) {
-  const detail = [roles.includes(ROLE.ORGANIZER) && 'You organise this', myTeam?.name, venue].filter(Boolean).join(', ');
+  const part =
+    (roles.includes(ROLE.ORGANIZER) && 'You organise this') || (roles.includes(ROLE.SCORER) && 'You score matches here');
+  const detail = [part, myTeam?.name, venue].filter(Boolean).join(', ');
   return (
     <li className="border-b border-slate-200 py-1">
       <Link to={`/tournaments/${id}`} className="group flex h-full items-center gap-4 rounded-lg px-2 hover:bg-primary-50">
-        <DateTile date={startsOn} />
+        <DateTile date={startsOn} icon={Trophy} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-lg leading-snug font-extrabold text-ink-950">{name}</span>
           <span className="block truncate text-sm text-slate-600">{detail}</span>

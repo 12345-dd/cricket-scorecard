@@ -1,7 +1,15 @@
-// Sections of a page, for use inside a Hero. items: [{ key, label, count }]
-export function Tabs({ label, items, value, onChange, className = '' }) {
+const TONES = {
+  // On the blue panel at the top of a page.
+  panel: { bar: 'bg-white/12', active: 'bg-white text-ink-950', idle: 'text-white hover:bg-white/15', count: 'text-highlight-400' },
+  // On a white card.
+  card: { bar: 'bg-primary-50', active: 'bg-primary-600 text-white', idle: 'text-ink-900 hover:bg-primary-100', count: 'text-primary-700' },
+};
+
+// items: [{ key, label, count }]
+export function Tabs({ label, items, value, onChange, tone = 'panel', className = '' }) {
+  const colours = TONES[tone];
   return (
-    <nav aria-label={label} className={`flex w-fit gap-1 rounded-xl bg-white/12 p-1 ${className}`}>
+    <nav aria-label={label} className={`flex w-fit max-w-full shrink-0 gap-1 rounded-xl p-1 ${colours.bar} ${className}`}>
       {items.map((item) => {
         const active = item.key === value;
         return (
@@ -10,10 +18,10 @@ export function Tabs({ label, items, value, onChange, className = '' }) {
             type="button"
             aria-current={active ? 'true' : undefined}
             onClick={() => onChange(item.key)}
-            className={`flex min-h-10 items-center gap-2 rounded-lg px-4 text-[15px] font-bold transition-colors sm:px-5 ${active ? 'bg-white text-ink-950' : 'text-white hover:bg-white/15'}`}
+            className={`flex min-h-10 min-w-12 items-center justify-center gap-2 rounded-lg px-2.5 text-[15px] font-bold transition-colors sm:px-5 ${active ? colours.active : colours.idle}`}
           >
-            {item.label}
-            {item.count > 0 && <span className={`text-sm tabular-nums ${active ? '' : 'text-highlight-400'}`}>{item.count}</span>}
+            <span className="truncate">{item.label}</span>
+            {item.count > 0 && <span className={`text-sm tabular-nums max-sm:hidden ${active ? '' : colours.count}`}>{item.count}</span>}
           </button>
         );
       })}

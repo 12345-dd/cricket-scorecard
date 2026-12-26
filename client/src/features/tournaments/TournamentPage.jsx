@@ -10,7 +10,8 @@ import { placeAndDate } from '../../lib/format.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useResource } from '../../lib/useResource.js';
 import { TeamsTab } from '../teams/TeamsTab.jsx';
-import { InvitePanel } from './InvitePanel.jsx';
+import { FixturesTab } from '../matches/FixturesTab.jsx';
+import { InviteTab } from './InviteTab.jsx';
 import { RulesList } from './RulesList.jsx';
 
 export function TournamentPage() {
@@ -28,13 +29,14 @@ export function TournamentPage() {
     );
   }
 
-  const { tournament, teams, isOrganizer, registration } = data;
+  const { tournament, teams, isOrganizer, matchCount } = data;
   const tabs = [
+    { key: 'fixtures', label: 'Fixtures', count: matchCount },
     { key: 'teams', label: 'Teams', count: teams.length },
     isOrganizer && { key: 'invite', label: 'Invite' },
     { key: 'rules', label: 'Rules' },
   ].filter(Boolean);
-  const tab = tabs.find(({ key }) => key === params.get('tab'))?.key ?? 'teams';
+  const tab = tabs.find(({ key }) => key === params.get('tab'))?.key ?? (matchCount > 0 ? 'fixtures' : 'teams');
   // One team fills a small screen, and has its own back button.
   const teamOpen = tab === 'teams' && teams.some((team) => team.id === params.get('team'));
 
@@ -65,7 +67,8 @@ export function TournamentPage() {
           onChanged={reload}
         />
       )}
-      {tab === 'invite' && <InvitePanel tournament={tournament} registration={registration} onChanged={reload} />}
+      {tab === 'fixtures' && <FixturesTab tournament={tournament} teams={teams} isOrganizer={isOrganizer} onChanged={reload} />}
+      {tab === 'invite' && <InviteTab data={data} onChanged={reload} />}
       {tab === 'rules' && (
         <Card aria-label="Rules" className="flex min-h-0 flex-1 flex-col">
           <RulesList rules={tournament.rules} />
