@@ -4,24 +4,24 @@
 /* Small phones, and laptops with a lot of browser toolbar. */
 @custom-variant short (@media (max-height: 40rem));
 
-/* One set of colours for the whole app, named by their job: purple, deep ink and lime.
+/* To change the app's colours, edit client/theme.js. These are its shades, named by their job.
    The app's own mark is the hand-operated scoreboard: numbers hung on plates. */
 @theme {
-  --color-primary-50: #f7f1fd;
-  --color-primary-100: #eee1fb;
-  --color-primary-200: #dabff5;
-  --color-primary-500: #9333ea;
-  --color-primary-600: #6d1fb0;
-  --color-primary-700: #56178d;
-  --color-primary-800: #3f1069;
+  --color-primary-50: var(--primary-50);
+  --color-primary-100: var(--primary-100);
+  --color-primary-200: var(--primary-200);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-primary-800: var(--primary-800);
 
-  --color-ink-900: #35104f;
-  --color-ink-950: #220a35;
+  --color-ink-900: var(--ink-900);
+  --color-ink-950: var(--ink-950);
 
-  --color-highlight-300: #e5ff70;
-  --color-highlight-400: #d9f84a;
+  --color-highlight-300: var(--highlight-300);
+  --color-highlight-400: var(--highlight-400);
 
-  --color-surface: #f7f5f9;
+  --color-surface: var(--surface);
 
   /* Corners of buttons and other controls. */
   --radius-control: 9999px;

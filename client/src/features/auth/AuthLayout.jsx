@@ -1,5 +1,7 @@
 import { Logo } from '../../components/Logo.jsx';
 import { PlateText } from '../../components/PlateText.jsx';
+import tallSky from './images/sky-tall.webp';
+import wideSky from './images/sky-wide.webp';
 import tallImage from './images/stumps-tall.webp';
 import wideImage from './images/stumps-wide.webp';
 
@@ -14,6 +16,11 @@ export function AuthLayout({ board, title, children }) {
           <source media="(min-width: 64rem)" srcSet={wideImage} />
           <img src={tallImage} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[50%_33%] lg:object-[0%_25%]" />
         </picture>
+        {/* The picture's sky and stands are grey. This tints them with the brand colour, leaving the ball and stumps alone. */}
+        <div
+          style={{ '--tall-sky': `url("${tallSky}")`, '--wide-sky': `url("${wideSky}")` }}
+          className="absolute inset-0 -z-10 bg-primary-600 mix-blend-color [mask-image:var(--tall-sky)] [mask-position:50%_33%] [mask-size:cover] lg:[mask-image:var(--wide-sky)] lg:[mask-position:0%_25%]"
+        />
         <div className="flex h-full flex-col justify-between p-4 sm:p-6 lg:p-4">
           {/* On phones the name would cover the ball. */}
           <span className="lg:hidden">
