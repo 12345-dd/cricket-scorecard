@@ -15,7 +15,7 @@ export function PlateText({ value, tone = 'plate' }) {
         <span
           key={`${index}-${char}`}
           aria-hidden="true"
-          className={`grid h-14 w-9 origin-top place-items-center rounded-xs font-plate text-5xl leading-none font-extrabold motion-safe:animate-hang sm:h-20 sm:w-13 sm:text-7xl ${TONES[tone]}`}
+          className={`grid h-14 w-9 origin-top place-items-center rounded-xs text-4xl leading-none font-extrabold tabular-nums motion-safe:animate-hang sm:h-20 sm:w-13 sm:text-6xl ${TONES[tone]}`}
         >
           {char}
         </span>

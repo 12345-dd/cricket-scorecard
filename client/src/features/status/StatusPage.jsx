@@ -42,7 +42,7 @@ export function StatusPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-4xl flex-col justify-center px-5 py-10">
-      <h1 className="font-plate text-6xl leading-none font-extrabold sm:text-8xl">
+      <h1 className="font-display text-5xl leading-tight font-black tracking-tight sm:text-7xl">
         Cricket Scorecard
       </h1>
       <p role="status" className="mt-4 mb-10 max-w-prose text-lg text-chalk">
