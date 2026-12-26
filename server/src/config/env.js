@@ -7,14 +7,20 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, 'must be a MongoDB URI').optional(),
+    JWT_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.MONGODB_URI, {
     path: ['MONGODB_URI'],
     message: 'is required in production',
   })
+  .refine((env) => env.NODE_ENV !== 'production' || env.JWT_SECRET, {
+    path: ['JWT_SECRET'],
+    message: 'is required in production',
+  })
   .transform((env) => ({
     ...env,
     MONGODB_URI: env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/cricket_scorecard',
+    JWT_SECRET: env.JWT_SECRET ?? 'development-only-secret-do-not-deploy',
   }));
 
 export function parseEnv(source) {

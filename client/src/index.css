@@ -34,4 +34,8 @@
     outline: 3px solid var(--color-paint);
     outline-offset: 3px;
   }
+
+  .on-plate :focus-visible {
+    outline-color: var(--color-board);
+  }
 }

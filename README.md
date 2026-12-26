@@ -10,13 +10,13 @@ Requires Node 22.12+ and MongoDB on port 27017.
     npm run dev
 
 - App: http://localhost:5180
-- API health: http://localhost:4000/api/health
+- API and database status: http://localhost:5180/status
 
 To change the port or database, copy `server/.env.example` to `server/.env`.
 
 ## Commands
 
-- `npm test`: run all tests
+- `npm test`: run all tests. Server tests use temporary databases on your local MongoDB
 - `npm run build`: build the client
 
 ## Workspaces

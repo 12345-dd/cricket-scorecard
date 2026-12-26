@@ -10,6 +10,13 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/MONGODB_URI/);
   });
 
+  it('requires a long signing secret in production', () => {
+    const env = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://db/x' };
+    expect(() => parseEnv(env)).toThrow(/JWT_SECRET/);
+    expect(() => parseEnv({ ...env, JWT_SECRET: 'short' })).toThrow(/32 characters/);
+    expect(parseEnv({ ...env, JWT_SECRET: 'x'.repeat(32) }).NODE_ENV).toBe('production');
+  });
+
   it('rejects an invalid port', () => {
     expect(() => parseEnv({ PORT: 'abc' })).toThrow(/PORT/);
   });

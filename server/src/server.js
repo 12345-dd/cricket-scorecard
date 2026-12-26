@@ -5,7 +5,7 @@ import { loadEnv } from './config/env.js';
 
 const env = loadEnv();
 const shutdown = new AbortController();
-const server = createServer(createApp({ getDatabaseState }));
+const server = createServer(createApp({ env, getDatabaseState }));
 
 server.on('error', (error) => {
   console.error(`Server failed: ${error.message}`);

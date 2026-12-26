@@ -2,8 +2,9 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { healthSchema } from '@cricket/shared';
 import { createApp } from '../src/app.js';
+import { parseEnv } from '../src/config/env.js';
 
-const appWith = (state) => createApp({ getDatabaseState: () => state });
+const appWith = (state) => createApp({ env: parseEnv({}), getDatabaseState: () => state });
 
 describe('GET /api/health', () => {
   it('returns 200 when the database is connected', async () => {
@@ -20,6 +21,11 @@ describe('GET /api/health', () => {
 });
 
 describe('error responses', () => {
+  it('returns 503 without waiting when the database is down', async () => {
+    const res = await request(appWith('disconnected')).post('/api/auth/refresh');
+    expect(res.status).toBe(503);
+  });
+
   it('returns JSON for unknown routes', async () => {
     const res = await request(appWith('connected')).get('/api/missing');
     expect(res.status).toBe(404);
