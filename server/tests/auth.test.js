@@ -23,15 +23,15 @@ async function signedUp() {
   const res = await agent.post('/api/auth/signup').send(person);
   return { agent, person, res, accessToken: res.body.accessToken };
 }
-const myRoles = (token) =>
-  request(app).get('/api/tournaments/my-roles').set('Authorization', `Bearer ${token}`);
+const myTournaments = (token) =>
+  request(app).get('/api/tournaments/mine').set('Authorization', `Bearer ${token}`);
 
 describe.concurrent('signup', () => {
   it('creates an account, signs in, and never returns or stores the password', async () => {
     const { res, person } = await signedUp();
     expect(res.status).toBe(201);
     expect(res.body.user).toEqual({ id: expect.any(String), name: person.name, email: person.email });
-    expect((await myRoles(res.body.accessToken)).status).toBe(200);
+    expect((await myTournaments(res.body.accessToken)).status).toBe(200);
     expect(JSON.stringify(res.body)).not.toMatch(/password|scrypt/i);
     const saved = await User.findOne({ email: person.email }).select('+passwordHash');
     expect(saved.passwordHash).toMatch(/^scrypt\$/);
@@ -111,7 +111,7 @@ describe.concurrent('staying signed in', () => {
     const { agent, person } = await signedUp();
     const res = await agent.post('/api/auth/refresh');
     expect(res.body.user.email).toBe(person.email);
-    expect((await myRoles(res.body.accessToken)).status).toBe(200);
+    expect((await myTournaments(res.body.accessToken)).status).toBe(200);
   });
 
   it('answers calmly for visitors and invalid cookies', async () => {
@@ -150,10 +150,10 @@ describe.concurrent('staying signed in', () => {
 
 describe('access tokens', () => {
   it('rejects missing, malformed and forged tokens', async () => {
-    expect((await request(app).get('/api/tournaments/my-roles')).status).toBe(401);
-    expect((await myRoles('nonsense')).status).toBe(401);
+    expect((await request(app).get('/api/tournaments/mine')).status).toBe(401);
+    expect((await myTournaments('nonsense')).status).toBe(401);
     const forged = await createTokens('another-secret-another-secret-123').signAccessToken('u1');
-    expect((await myRoles(forged)).status).toBe(401);
+    expect((await myTournaments(forged)).status).toBe(401);
   });
 
   it('expires after 15 minutes', async () => {

@@ -1,22 +1,85 @@
+import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import { ROLE } from '@cricket/shared';
+import { AppError } from '../../utils/app-error.js';
+import { Team } from '../teams/team.model.js';
+import { listTeams } from '../teams/teams.service.js';
 import { Membership } from './membership.model.js';
+import { Tournament } from './tournament.model.js';
 
-// How many tournaments the user is in, by role. A captain also counts as playing, once.
-export async function countMyRoles(userId) {
-  const rows = await Membership.aggregate([
-    { $match: { userId: new mongoose.Types.ObjectId(userId) } },
-    {
-      $group: {
-        _id: { $cond: [{ $eq: ['$role', ROLE.CAPTAIN] }, ROLE.PLAYER, '$role'] },
-        tournaments: { $addToSet: '$tournamentId' },
-      },
-    },
+const newRegistrationToken = () => randomBytes(16).toString('base64url');
+const forbidden = () => new AppError(403, 'FORBIDDEN', 'You do not have access to this tournament');
+
+const presentTournament = ({ id, name, venue, startsOn, rules, points }) => ({
+  id, name, venue, startsOn, rules, points,
+});
+
+export async function createTournament(userId, details) {
+  const tournamentId = new mongoose.Types.ObjectId();
+  // The role comes first: a leftover role is harmless, a tournament nobody can manage is not.
+  await Membership.create({ tournamentId, userId, role: ROLE.ORGANIZER });
+  const tournament = await Tournament.create({
+    ...details,
+    _id: tournamentId,
+    registration: { token: newRegistrationToken(), open: true },
+  });
+  return presentTournament(tournament);
+}
+
+// Tournaments the user has a role in, or has entered a team for.
+export async function listMyTournaments(userId) {
+  const [memberships, teams] = await Promise.all([
+    Membership.find({ userId }).lean(),
+    Team.find({ captainId: userId }).lean(),
   ]);
-  const count = (role) => rows.find((row) => row._id === role)?.tournaments.length ?? 0;
+  const ids = [...memberships, ...teams].map((item) => item.tournamentId);
+  const tournaments = await Tournament.find({ _id: { $in: ids } }).sort({ createdAt: -1 });
+
+  return tournaments.map((tournament) => {
+    const inThis = (item) => tournament._id.equals(item.tournamentId);
+    const team = teams.find(inThis);
+    return {
+      id: tournament.id,
+      name: tournament.name,
+      venue: tournament.venue,
+      startsOn: tournament.startsOn,
+      roles: memberships.filter(inThis).map(({ role }) => role),
+      myTeam: team ? { name: team.name, status: team.status } : null,
+    };
+  });
+}
+
+export async function getTournament(tournamentId, userId) {
+  if (!mongoose.isValidObjectId(tournamentId)) throw forbidden();
+  const [tournament, memberships, ownsTeam] = await Promise.all([
+    Tournament.findById(tournamentId),
+    Membership.find({ tournamentId, userId }).lean(),
+    Team.exists({ tournamentId, captainId: userId }),
+  ]);
+  if (!tournament || (memberships.length === 0 && !ownsTeam)) throw forbidden();
+
+  const isOrganizer = memberships.some(({ role }) => role === ROLE.ORGANIZER);
+  const { token, open } = tournament.registration;
   return {
-    organising: count(ROLE.ORGANIZER),
-    scoring: count(ROLE.SCORER),
-    playing: count(ROLE.PLAYER),
+    tournament: presentTournament(tournament),
+    isOrganizer,
+    registration: isOrganizer ? { token, open } : null,
+    teams: await listTeams(tournamentId, { userId, isOrganizer }),
   };
 }
+
+export const updateTournament = async (tournamentId, details) =>
+  presentTournament(await Tournament.findByIdAndUpdate(tournamentId, details, { returnDocument: 'after' }));
+
+async function updateRegistration(tournamentId, change) {
+  const { registration } = await Tournament.findByIdAndUpdate(tournamentId, change, {
+    returnDocument: 'after',
+  });
+  return { token: registration.token, open: registration.open };
+}
+
+export const setRegistrationOpen = (tournamentId, open) =>
+  updateRegistration(tournamentId, { 'registration.open': open });
+
+export const resetRegistrationLink = (tournamentId) =>
+  updateRegistration(tournamentId, { 'registration.token': newRegistrationToken() });

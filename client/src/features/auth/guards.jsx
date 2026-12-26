@@ -26,9 +26,11 @@ function SessionGate({ children }) {
 }
 
 function MembersOnly() {
-  const { user } = useAuth();
+  const { user, choseToLeave } = useAuth();
   const { pathname } = useLocation();
-  return user ? <Outlet /> : <Navigate to="/login" replace state={{ from: pathname }} />;
+  if (user) return <Outlet />;
+  // After logging out, the next person to log in should not land on this page.
+  return <Navigate to="/login" replace state={choseToLeave ? null : { from: pathname }} />;
 }
 
 function VisitorsOnly() {
@@ -36,6 +38,13 @@ function VisitorsOnly() {
   const { state } = useLocation();
   return user ? <Navigate to={state?.from ?? '/dashboard'} replace /> : <Outlet />;
 }
+
+// For pages that work with or without an account.
+export const SessionLoaded = () => (
+  <SessionGate>
+    <Outlet />
+  </SessionGate>
+);
 
 export const RequireUser = () => (
   <SessionGate>

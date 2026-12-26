@@ -1,0 +1,153 @@
+import { MAX_SQUAD, nameKey, ROLE, TEAM_STATUS } from '@cricket/shared';
+import { AppError } from '../../utils/app-error.js';
+import { isDuplicate } from '../../utils/is-duplicate.js';
+import { User } from '../auth/user.model.js';
+import { Membership } from '../tournaments/membership.model.js';
+import { Tournament } from '../tournaments/tournament.model.js';
+import { Player } from './player.model.js';
+import { Team } from './team.model.js';
+
+const conflict = (code, field, message) => new AppError(409, code, message, { [field]: message });
+
+function explainDuplicate(error) {
+  if (isDuplicate(error, 'captainId')) {
+    return new AppError(409, 'ALREADY_REGISTERED', 'You have already entered a team in this tournament');
+  }
+  if (isDuplicate(error, 'teamId')) {
+    return conflict('PLAYER_NAME_TAKEN', 'players', 'A player with this name is already in the squad');
+  }
+  if (isDuplicate(error, 'nameKey')) {
+    return conflict('TEAM_NAME_TAKEN', 'name', 'Another team in this tournament has this name');
+  }
+  return error;
+}
+
+// Organizers see every team. Others see approved teams and their own.
+export async function listTeams(tournamentId, { userId, isOrganizer }) {
+  const visible = isOrganizer ? {} : { $or: [{ status: TEAM_STATUS.APPROVED }, { captainId: userId }] };
+  const teams = await Team.find({ tournamentId, ...visible })
+    .sort({ createdAt: 1 })
+    .populate('captainId', 'name');
+  const players = await Player.find({ teamId: { $in: teams.map((team) => team._id) } }).sort({ _id: 1 });
+
+  return teams.map((team) => ({
+    id: team.id,
+    name: team.name,
+    shortName: team.shortName,
+    status: team.status,
+    captainName: team.captainId?.name ?? null,
+    canEdit: isOrganizer || team.captainId?.id === userId,
+    players: players
+      .filter((player) => player.teamId.equals(team._id))
+      .map(({ id, name }) => ({ id, name })),
+  }));
+}
+
+async function createTeam({ players, ...team }) {
+  let created;
+  try {
+    created = await Team.create({ ...team, nameKey: nameKey(team.name) });
+    await Player.insertMany(
+      players.map((player) => ({ ...player, teamId: created._id, nameKey: nameKey(player.name) })),
+    );
+    return { id: created.id };
+  } catch (error) {
+    // Do not leave a team behind with half a squad.
+    if (created) await Promise.all([Team.deleteOne({ _id: created._id }), Player.deleteMany({ teamId: created._id })]);
+    throw explainDuplicate(error);
+  }
+}
+
+export const addTeam = (tournamentId, { players, ...details }) =>
+  createTeam({
+    ...details,
+    tournamentId,
+    status: TEAM_STATUS.APPROVED,
+    players: players.map((name) => ({ name })),
+  });
+
+async function findByLink(token) {
+  const tournament = await Tournament.findOne({ 'registration.token': token });
+  if (!tournament) {
+    throw new AppError(404, 'LINK_NOT_FOUND', 'This link no longer works. Ask the organizer for a new one');
+  }
+  return tournament;
+}
+
+export async function getInvitation(token) {
+  const { name, venue, startsOn, rules, registration } = await findByLink(token);
+  return { name, venue, startsOn, rules, open: registration.open };
+}
+
+export async function registerTeam(token, userId, { players, captainPlays, ...details }) {
+  const tournament = await findByLink(token);
+  if (!tournament.registration.open) {
+    throw new AppError(409, 'REGISTRATION_CLOSED', 'Registration for this tournament is closed');
+  }
+
+  let squad = players.map((name) => ({ name }));
+  if (captainPlays) {
+    const { name } = await User.findById(userId);
+    // The captain may have typed their own name in the list too.
+    squad = [{ name, userId }, ...squad.filter((player) => nameKey(player.name) !== nameKey(name))];
+  }
+  if (squad.length > MAX_SQUAD) {
+    throw new AppError(400, 'INVALID_INPUT', 'Check the form', {
+      players: `A squad can have up to ${MAX_SQUAD} players, including you`,
+    });
+  }
+  const team = await createTeam({
+    ...details,
+    tournamentId: tournament._id,
+    captainId: userId,
+    status: TEAM_STATUS.PENDING,
+    players: squad,
+  });
+  return { teamId: team.id, tournamentId: tournament.id };
+}
+
+export async function updateTeam(team, { name, shortName }) {
+  try {
+    await Team.updateOne({ _id: team._id }, { name, shortName, nameKey: nameKey(name) });
+  } catch (error) {
+    throw explainDuplicate(error);
+  }
+}
+
+// The captain's role follows the team's approval.
+export async function setTeamStatus(team, status) {
+  await Team.updateOne({ _id: team._id }, { status });
+  if (!team.captainId) return;
+  const role = { tournamentId: team.tournamentId, userId: team.captainId, role: ROLE.CAPTAIN };
+  if (status === TEAM_STATUS.APPROVED) await Membership.updateOne(role, role, { upsert: true });
+  else await Membership.deleteOne(role);
+}
+
+export async function removeTeam(team) {
+  if (team.captainId) {
+    const { tournamentId, captainId } = team;
+    await Membership.deleteOne({ tournamentId, userId: captainId, role: ROLE.CAPTAIN });
+  }
+  await Player.deleteMany({ teamId: team._id });
+  await Team.deleteOne({ _id: team._id });
+}
+
+export async function addPlayers(team, names) {
+  const existing = await Player.find({ teamId: team._id }).lean();
+  const invalid = (message) => new AppError(400, 'INVALID_INPUT', 'Check the form', { players: message });
+
+  if (existing.length + names.length > MAX_SQUAD) {
+    throw invalid(`A squad can have up to ${MAX_SQUAD} players`);
+  }
+  // Checked first so that a pasted list is added completely or not at all.
+  const taken = names.find((name) => existing.some((player) => player.nameKey === nameKey(name)));
+  if (taken) throw invalid(`${taken} is already in the squad`);
+
+  try {
+    await Player.insertMany(names.map((name) => ({ teamId: team._id, name, nameKey: nameKey(name) })));
+  } catch (error) {
+    throw explainDuplicate(error);
+  }
+}
+
+export const removePlayer = (team, playerId) => Player.deleteOne({ _id: playerId, teamId: team._id });

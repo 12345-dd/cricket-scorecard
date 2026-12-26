@@ -1,33 +1,78 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { ROLE, TEAM_STATUS } from '@cricket/shared';
+import { Button, buttonClass } from '../../components/Button.jsx';
+import { LoadError } from '../../components/PageState.jsx';
 import { PlateText } from '../../components/PlateText.jsx';
-import { request } from '../../lib/api.js';
+import { placeAndDate } from '../../lib/format.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
+import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 
-const ROLES = [
-  { key: 'organising', label: 'Organising', detail: 'Tournaments you run' },
-  { key: 'scoring', label: 'Scoring', detail: 'Tournaments you score for' },
-  { key: 'playing', label: 'Playing', detail: 'Tournaments you play in' },
+const COUNTS = [
+  { label: 'Organising', roles: [ROLE.ORGANIZER] },
+  { label: 'Scoring', roles: [ROLE.SCORER] },
+  { label: 'Playing', roles: [ROLE.CAPTAIN, ROLE.PLAYER] },
 ];
 
-function useMyRoles() {
-  const [state, setState] = useState({ roles: null, error: '' });
+const TEAM_NOTE = {
+  [TEAM_STATUS.PENDING]: 'waiting for approval',
+  [TEAM_STATUS.APPROVED]: 'approved',
+  [TEAM_STATUS.REJECTED]: 'not approved',
+};
 
-  const load = useCallback(async () => {
-    setState({ roles: null, error: '' });
-    try {
-      const { roles } = await request('GET', '/tournaments/my-roles');
-      setState({ roles, error: '' });
-    } catch (error) {
-      setState({ roles: null, error: error.message });
-    }
-  }, []);
+function RoleCounts({ tournaments }) {
+  return (
+    <dl aria-busy={!tournaments} className="mt-10 grid grid-cols-3 border-y-2 border-rail">
+      {COUNTS.map(({ label, roles }) => {
+        const count = tournaments?.filter((item) => item.roles.some((role) => roles.includes(role))).length;
+        return (
+          <div key={label} className="flex flex-col items-center gap-3 border-rail py-5 not-first:border-l-2 sm:flex-row sm:justify-between sm:px-5">
+            <dt className="font-bold sm:text-xl">{label}</dt>
+            <dd>
+              <PlateText
+                size="md"
+                value={tournaments ? String(count).padStart(2, '0') : '  '}
+                tone={count ? 'paint' : 'plate'}
+              />
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  return { ...state, load };
+function TournamentList({ tournaments }) {
+  if (tournaments.length === 0) {
+    return (
+      <p className="mt-4 max-w-prose text-lg text-chalk">
+        None yet. Create one, or open the invite link an organizer sent you to enter a team.
+      </p>
+    );
+  }
+  return (
+    <ul className="mt-4 border-b-2 border-rail">
+      {tournaments.map(({ id, name, roles, myTeam, ...details }) => (
+        <li key={id} className="border-t-2 border-rail">
+          <Link to={`/tournaments/${id}`} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-1 py-5 hover:bg-board-deep">
+            <span className="min-w-0">
+              <span className="block text-xl font-bold break-words underline-offset-4">{name}</span>
+              <span className="text-chalk">{placeAndDate(details)}</span>
+            </span>
+            <span className="font-semibold">
+              {[
+                roles.includes(ROLE.ORGANIZER) && 'Organizer',
+                myTeam && `${myTeam.name}, ${TEAM_NOTE[myTeam.status]}`,
+              ]
+                .filter(Boolean)
+                .join(' and ')}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function AccountSection() {
@@ -38,19 +83,15 @@ function AccountSection() {
     logOut({ everywhere: true }).catch((failure) => setError(failure.message));
 
   return (
-    <section aria-labelledby="account" className="mt-14 pb-14">
+    <section aria-labelledby="account" className="mt-16 pb-14">
       <h2 id="account" className="font-display text-2xl font-black">
         Your account
       </h2>
       <p className="mt-3 font-semibold break-words">{user.name}</p>
       <p className="break-all text-chalk">{user.email}</p>
-      <button
-        type="button"
-        onClick={signOutEverywhere}
-        className="mt-5 rounded-md border-2 border-rail px-4 py-2.5 font-semibold hover:bg-board-deep"
-      >
+      <Button variant="outline" onClick={signOutEverywhere} className="mt-5">
         Log out on all devices
-      </button>
+      </Button>
       <p role="alert" className="mt-3 font-semibold text-paint empty:hidden">
         {error}
       </p>
@@ -61,42 +102,31 @@ function AccountSection() {
 export function DashboardPage() {
   usePageTitle('Dashboard');
   const { user } = useAuth();
-  const { roles, error, load } = useMyRoles();
-  const isNew = roles && Object.values(roles).every((count) => count === 0);
+  const { data, error, reload } = useResource('/tournaments/mine');
 
   return (
     <main className="pt-10 sm:pt-14">
       <h1 className="font-display text-4xl leading-tight font-black tracking-tight break-words sm:text-6xl">
         Hello, {user.name.split(/\s+/)[0]}
       </h1>
-      <p role="status" className="mt-3 max-w-prose text-lg text-chalk">
-        {isNew && 'You’re not in a tournament yet. When you are, it will count on this board.'}
-      </p>
 
-      {error ? (
-        <div role="alert" className="mt-8 rounded-md bg-board-deep p-5">
-          <p className="font-semibold">{error}</p>
-          <button type="button" onClick={load} className="mt-4 rounded-md bg-paint px-5 py-2.5 font-bold text-ink">
-            Try again
-          </button>
-        </div>
+      {error && !data ? (
+        <LoadError error={error} onRetry={reload} />
       ) : (
-        <dl aria-busy={!roles} className="mt-8 border-b-2 border-rail">
-          {ROLES.map(({ key, label, detail }) => (
-            <div key={key} className="flex items-center justify-between gap-4 border-t-2 border-rail py-4 sm:py-5">
-              <dt>
-                <span className="block text-xl font-bold sm:text-2xl">{label}</span>
-                <span className="text-chalk">{detail}</span>
-              </dt>
-              <dd>
-                <PlateText
-                  value={roles ? String(roles[key]).padStart(2, '0') : '  '}
-                  tone={roles?.[key] ? 'paint' : 'plate'}
-                />
-              </dd>
+        <>
+          <RoleCounts tournaments={data?.tournaments} />
+          <section aria-labelledby="tournaments" className="mt-12">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 id="tournaments" className="font-display text-3xl font-black">
+                Your tournaments
+              </h2>
+              <Link to="/tournaments/new" className={buttonClass('paint')}>
+                Create a tournament
+              </Link>
             </div>
-          ))}
-        </dl>
+            {data && <TournamentList tournaments={data.tournaments} />}
+          </section>
+        </>
       )}
 
       <AccountSection />

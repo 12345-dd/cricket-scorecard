@@ -33,7 +33,7 @@ export function AuthProvider({ children }) {
       logIn: async (details) => setUser(await api.logIn(details)),
       logOut: async (options) => {
         await api.logOut(options);
-        setUser(null);
+        setState({ status: 'ready', user: null, choseToLeave: true });
       },
     };
   }, [state, resume]);

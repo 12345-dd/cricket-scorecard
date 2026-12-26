@@ -1,11 +1,11 @@
 import { AppError } from '../../utils/app-error.js';
+import { isDuplicate } from '../../utils/is-duplicate.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { Session } from './session.model.js';
 import { createSessionToken, hashSessionToken } from './tokens.js';
 import { User } from './user.model.js';
 
 export const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
-const DUPLICATE_KEY = 11000;
 
 const publicUser = ({ id, name, email }) => ({ id, name, email });
 const sessionExpiry = () => new Date(Date.now() + SESSION_MS);
@@ -25,7 +25,7 @@ export async function signUp({ name, email, password }) {
   try {
     return await startSession(await User.create({ name, email, passwordHash }));
   } catch (error) {
-    if (error.code !== DUPLICATE_KEY || !error.keyPattern?.email) throw error;
+    if (!isDuplicate(error, 'email')) throw error;
     const message = 'An account with this email already exists';
     throw new AppError(409, 'EMAIL_TAKEN', message, { email: message });
   }

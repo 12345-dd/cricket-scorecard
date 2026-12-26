@@ -3,7 +3,6 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ROLE } from '@cricket/shared';
-import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
 import { errorHandler } from '../src/middleware/errors.js';
 import { requireAuth } from '../src/middleware/require-auth.js';
@@ -55,18 +54,5 @@ describe('requireTournamentRole', () => {
 
   it('asks visitors to sign in', async () => {
     expect((await request(guarded).get(`/${leagueA}`)).status).toBe(401);
-  });
-});
-
-describe('GET /api/tournaments/my-roles', () => {
-  const app = createApp({ env, getDatabaseState: () => 'connected' });
-
-  it.each([
-    [organizer, { organising: 1, scoring: 0, playing: 1 }],
-    [scorer, { organising: 0, scoring: 1, playing: 0 }],
-    [captain, { organising: 0, scoring: 0, playing: 1 }],
-    [stranger, { organising: 0, scoring: 0, playing: 0 }],
-  ])('counts tournaments for %s', async (userId, roles) => {
-    expect((await as(userId, app, '/api/tournaments/my-roles')).body.roles).toEqual(roles);
   });
 });
