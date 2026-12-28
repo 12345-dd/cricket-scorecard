@@ -3,6 +3,7 @@ import { PlateText } from '../../components/PlateText.jsx';
 import { Stadium } from '../../components/Stadium.jsx';
 import { matchTime } from '../../lib/format.js';
 import { inningsOf, otherSide, scoreText, superOverOf } from './score.js';
+import { StageTag } from './StageTag.jsx';
 import { StatusPill } from './StatusPill.jsx';
 
 // Phones: one line for each team. Larger screens: the teams face each other.
@@ -37,6 +38,7 @@ function Side({ match, side, slim }) {
 export function MatchBanner({ match, userId, slim = false, headline, subline, aside, action }) {
   const status = (
     <>
+      <StageTag stage={match.stage} />
       <StatusPill match={match} userId={userId} />
       <p className="truncate text-sm font-semibold text-zinc-200 sm:text-base">{matchTime(match)}</p>
     </>
@@ -58,7 +60,7 @@ export function MatchBanner({ match, userId, slim = false, headline, subline, as
       </div>
       <div className="flex min-h-14 items-center justify-between gap-3 bg-ink-950/45 px-3 py-1.5 sm:px-6 max-sm:short:min-h-11 max-sm:short:py-0.5">
         <div className="min-w-0 leading-snug">
-          <p className="font-extrabold text-highlight-400 tabular-nums sm:text-lg">{headline}</p>
+          <p className="font-extrabold text-highlight-400 tabular-nums max-sm:text-[15px] max-sm:leading-tight sm:text-lg">{headline}</p>
           {subline && <p className="truncate text-sm text-zinc-200 tabular-nums max-sm:short:hidden">{subline}</p>}
         </div>
         {slim && <div className="flex min-w-0 items-center gap-3 max-xl:hidden">{status}</div>}

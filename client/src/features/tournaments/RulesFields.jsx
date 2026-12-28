@@ -50,7 +50,7 @@ export function FormatRules(props) {
     },
     limited && rules.extraBowlers > 0 && number('extraBowlerOvers', 'Overs for them', 1, 50),
   ].filter(Boolean);
-  return <SettingRows label="Format" rows={rows} />;
+  return <SettingRows label="Overs" rows={rows} />;
 }
 
 export function ExtrasRules(props) {

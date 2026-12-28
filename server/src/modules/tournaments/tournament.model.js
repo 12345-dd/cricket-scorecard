@@ -10,6 +10,14 @@ const tournamentSchema = new mongoose.Schema(
     // Both are checked by tournament.schema.js before they get here.
     rules: { type: Mixed, required: true },
     points: { type: Mixed, required: true },
+    // Tournaments saved before there was a choice have none, and are a plain league.
+    format: { type: Mixed },
+    // Team ids in order: as drawn for a knockout, or as they finished the league.
+    seeds: { type: [mongoose.Schema.Types.ObjectId], default: undefined },
+    // Days and times kept for the playoffs, by stage: { FINAL: { playsOn, startsAt } }.
+    stageSlots: { type: Mixed },
+    // null until someone wins.
+    championId: { type: mongoose.Schema.Types.ObjectId, ref: 'Team' },
     registration: {
       token: { type: String, required: true, unique: true },
       open: { type: Boolean, default: true },

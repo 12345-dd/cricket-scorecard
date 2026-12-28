@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { registrationSchema, ROLE, tournamentSchema } from '@cricket/shared';
 import { requireTournamentRole } from '../../middleware/require-tournament-role.js';
 import { validateBody } from '../../middleware/validate-body.js';
+import { syncIfNew, syncTournament } from './progress.service.js';
 import { removeScorer } from './scorers.service.js';
 import {
   createTournament,
@@ -26,11 +28,15 @@ export function createTournamentsRouter() {
   });
 
   router.get('/:tournamentId', async (req, res) => {
-    res.json(await getTournament(req.params.tournamentId, req.userId));
+    const { tournamentId } = req.params;
+    if (mongoose.isValidObjectId(tournamentId)) await syncIfNew(tournamentId);
+    res.json(await getTournament(tournamentId, req.userId));
   });
 
   router.put('/:tournamentId', organizerOnly, validateBody(tournamentSchema), async (req, res) => {
-    res.json({ tournament: await updateTournament(req.params.tournamentId, req.body) });
+    const tournament = await updateTournament(req.params.tournamentId, req.body);
+    await syncTournament(req.params.tournamentId);
+    res.json({ tournament });
   });
 
   router.put(

@@ -1,5 +1,6 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, Trophy } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { FORMAT, TEAM_STATUS } from '@cricket/shared';
 import { buttonClass } from '../../components/Button.jsx';
 import { Hero } from '../../components/Hero.jsx';
 import { Page } from '../../components/Page.jsx';
@@ -11,7 +12,7 @@ import { useResource } from '../../lib/useResource.js';
 import { TeamsTab } from '../teams/TeamsTab.jsx';
 import { FixturesTab } from '../matches/FixturesTab.jsx';
 import { InviteTab } from './InviteTab.jsx';
-import { RulesList } from './RulesList.jsx';
+import { RulesBoard } from './RulesBoard.jsx';
 import { TableTab } from './TableTab.jsx';
 
 export function TournamentPage() {
@@ -29,10 +30,10 @@ export function TournamentPage() {
     );
   }
 
-  const { tournament, teams, isOrganizer, matchCount } = data;
+  const { tournament, teams, isOrganizer, matchCount, champion } = data;
   const tabs = [
     { key: 'fixtures', label: 'Fixtures', count: matchCount },
-    { key: 'table', label: 'Table' },
+    { key: 'table', label: tournament.format.type === FORMAT.KNOCKOUT ? 'Bracket' : 'Table' },
     { key: 'teams', label: 'Teams', count: teams.length },
     isOrganizer && { key: 'invite', label: 'Invite' },
     { key: 'rules', label: 'Rules' },
@@ -45,7 +46,16 @@ export function TournamentPage() {
     <Page title="Tournament" hasHero back={back}>
       <Hero
         title={tournament.name}
-        detail={placeAndDate(tournament)}
+        detail={
+          champion ? (
+            <span className="font-bold text-highlight-400">
+              <Trophy size={17} aria-hidden="true" className="mr-1.5 inline-block align-[-0.15em]" />
+              Champions: {champion.name}
+            </span>
+          ) : (
+            placeAndDate(tournament)
+          )
+        }
         aside={
           isOrganizer && (
             <Link to="edit" aria-label="Edit details and rules" className={`shrink-0 max-sm:size-11 max-sm:px-0 ${buttonClass('secondary')}`}>
@@ -68,13 +78,11 @@ export function TournamentPage() {
           onChanged={reload}
         />
       )}
-      {tab === 'fixtures' && <FixturesTab tournament={tournament} teams={teams} isOrganizer={isOrganizer} onChanged={reload} />}
+      {tab === 'fixtures' && <FixturesTab tournament={tournament} teams={teams} champion={champion} isOrganizer={isOrganizer} onChanged={reload} />}
       {tab === 'table' && <TableTab tournament={tournament} />}
       {tab === 'invite' && <InviteTab data={data} onChanged={reload} />}
       {tab === 'rules' && (
-        <section aria-label="Rules" className="flex min-h-0 flex-1 flex-col">
-          <RulesList large rules={tournament.rules} />
-        </section>
+        <RulesBoard tournament={tournament} teamCount={teams.filter(({ status }) => status === TEAM_STATUS.APPROVED).length} />
       )}
     </Page>
   );

@@ -1,6 +1,6 @@
 import { CalendarClock, CalendarPlus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { MATCH_STATUS, TEAM_STATUS } from '@cricket/shared';
+import { FORMAT, formatPlan, MATCH_STATUS, meetingsText, TEAM_STATUS } from '@cricket/shared';
 import { Button, IconButton } from '../../components/Button.jsx';
 import { Card } from '../../components/Card.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
@@ -10,6 +10,7 @@ import { plural } from '../../lib/format.js';
 import { useAction } from '../../lib/useAction.js';
 import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { ChampionPanel } from '../tournaments/ChampionPanel.jsx';
 import { CreateFixturesDialog } from './MatchDialogs.jsx';
 import { FeaturedMatch } from './FeaturedMatch.jsx';
 import { MATCH_CARD, MatchCard } from './MatchCard.jsx';
@@ -17,7 +18,16 @@ import { MATCH_CARD, MatchCard } from './MatchCard.jsx';
 const ALL = 'all';
 const MINE = 'mine';
 
-export function FixturesTab({ tournament, teams, isOrganizer, onChanged }) {
+// What the button is about to make.
+function planText(format, missing, teamCount) {
+  const made = `That’s ${plural(missing, 'match', 'matches')} for ${teamCount} teams`;
+  if (format.type === FORMAT.KNOCKOUT) return `Teams are drawn at random, and winners go through until one is left. ${made}.`;
+  const { playoffs } = formatPlan(format, teamCount);
+  const league = format.leagueMatches === null ? `Every team plays the others ${meetingsText(format.meetings)}.` : 'Everyone plays as evenly as possible.';
+  return `${league} ${made}${playoffs > 0 ? `, then ${plural(playoffs, 'playoff')}` : ''}.`;
+}
+
+export function FixturesTab({ tournament, teams, champion, isOrganizer, onChanged }) {
   const { user } = useAuth();
   const path = `/tournaments/${tournament.id}/matches`;
   const { data, error, reload } = useResource(path);
@@ -45,8 +55,11 @@ export function FixturesTab({ tournament, teams, isOrganizer, onChanged }) {
   if (!matches) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
 
   const approved = teams.filter(({ status }) => status === TEAM_STATUS.APPROVED);
-  const missing = Math.max(0, (approved.length * (approved.length - 1)) / 2 - matches.length);
-  const unplayed = matches.filter(({ status }) => status === MATCH_STATUS.SCHEDULED).length;
+  const { missing } = data;
+  const isKnockout = tournament.format.type === FORMAT.KNOCKOUT;
+  const begun = matches.some(({ status }) => status !== MATCH_STATUS.SCHEDULED);
+  // Playoffs come and go with the league. A knockout can only be deleted whole.
+  const unplayed = isKnockout && begun ? 0 : matches.filter(({ status, stage }) => status === MATCH_STATUS.SCHEDULED && (isKnockout || !stage)).length;
   // What is on now, or next, or the last one played.
   const featured = matches.find(({ status }) => status === MATCH_STATUS.LIVE) ?? matches.find(({ status }) => status !== MATCH_STATUS.COMPLETED) ?? matches.at(-1);
   const dialog = creating && (
@@ -61,11 +74,11 @@ export function FixturesTab({ tournament, teams, isOrganizer, onChanged }) {
         <p className="mt-1 max-w-sm text-zinc-600">
           {!isOrganizer && 'The organizer hasn’t made the fixtures yet.'}
           {isOrganizer && missing === 0 && 'Approve at least 2 teams, then create the fixtures here.'}
-          {isOrganizer && missing > 0 && `Every team plays the others once. That’s ${plural(missing, 'match', 'matches')} for ${approved.length} teams.`}
+          {isOrganizer && missing > 0 && planText(tournament.format, missing, approved.length)}
         </p>
         {isOrganizer && missing > 0 && (
           <Button onClick={() => setCreating(true)} className="mt-4">
-            Create fixtures
+            {isKnockout ? 'Make the draw' : 'Create fixtures'}
           </Button>
         )}
         {dialog}
@@ -75,7 +88,11 @@ export function FixturesTab({ tournament, teams, isOrganizer, onChanged }) {
 
   return (
     <div className="flex min-h-0 flex-1 gap-4">
-      <FeaturedMatch match={featured} tournamentId={tournament.id} userId={user.id} className="hidden w-84 shrink-0 xl:flex 2xl:w-100" />
+      {champion ? (
+        <ChampionPanel champion={champion} detail={tournament.name} />
+      ) : (
+        <FeaturedMatch match={featured} tournamentId={tournament.id} userId={user.id} className="hidden w-84 shrink-0 xl:flex 2xl:w-100" />
+      )}
       <section aria-label="Fixtures" className="flex min-w-0 flex-1 flex-col">
         <div className="mb-1 flex items-center gap-2">
           <select
@@ -107,7 +124,7 @@ export function FixturesTab({ tournament, teams, isOrganizer, onChanged }) {
                   variant="danger"
                   disabled={clear.busy}
                   onClick={() =>
-                    window.confirm(`Delete ${plural(unplayed, 'match', 'matches')} without a toss, with their days and scorers? This can’t be undone.`) && clear.run()
+                    window.confirm(isKnockout ? 'Delete the draw and all its matches? This can’t be undone.' : `Delete ${plural(unplayed, 'match', 'matches')} without a toss, with their days and scorers? This can’t be undone.`) && clear.run()
                   }
                 />
               )}

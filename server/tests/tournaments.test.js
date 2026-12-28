@@ -46,7 +46,7 @@ describe('tournaments', () => {
     });
     const { tournaments } = (await organizer.get('/tournaments/mine')).body;
     expect(tournaments).toEqual([
-      { id, name: details.name, venue: 'Turf 9', startsOn: '2027-01-10', roles: ['ORGANIZER'], myTeam: null, teamCount: 0, matchCount: 0, playedCount: 0 },
+      { id, name: details.name, venue: 'Turf 9', startsOn: '2027-01-10', roles: ['ORGANIZER'], myTeam: null, champion: null, teamCount: 0, matchCount: 0, playedCount: 0 },
     ]);
   });
 

@@ -1,5 +1,5 @@
-import { Check } from 'lucide-react';
 import { RULES_PRESETS } from '@cricket/shared';
+import { PictureChoice } from '../../components/PictureChoice.jsx';
 
 // The turf from above: a netted box, or a round ground.
 const BoxGround = () => (
@@ -33,29 +33,10 @@ export function PresetPicker({ rules, onPick }) {
         {PRESETS.map(({ key, label, detail, Ground }) => {
           const selected = sameRules(rules, RULES_PRESETS[key]);
           return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onPick(RULES_PRESETS[key])}
-              className={`relative flex min-h-0 min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl p-2 text-center leading-tight transition-colors short:gap-1 ${
-                selected ? 'bg-panel text-white shadow-lg shadow-ink-950/20' : 'bg-primary-50 text-ink-900 ring-1 ring-primary-200 ring-inset hover:bg-primary-100'
-              }`}
-            >
-              {selected && (
-                <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-highlight-400 text-ink-950">
-                  <Check size={16} strokeWidth={3} aria-hidden="true" />
-                </span>
-              )}
-              <svg viewBox="0 0 120 72" aria-hidden="true" fill="none" stroke="currentColor" className={`max-h-44 min-h-0 w-full flex-1 ${selected ? 'text-highlight-400' : 'text-primary-600'}`}>
-                <Ground />
-                <rect x="46" y="31" width="28" height="10" rx="1" className="fill-current" stroke="none" />
-              </svg>
-              <span className="shrink-0">
-                <span className="block font-extrabold sm:text-lg">{label}</span>
-                <span className="block text-sm">{detail}</span>
-              </span>
-            </button>
+            <PictureChoice key={key} label={label} detail={detail} selected={selected} onPick={() => onPick(RULES_PRESETS[key])}>
+              <Ground />
+              <rect x="46" y="31" width="28" height="10" rx="1" className="fill-current" stroke="none" />
+            </PictureChoice>
           );
         })}
       </div>

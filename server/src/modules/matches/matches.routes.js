@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import {
@@ -8,10 +9,11 @@ import { validateBody } from '../../middleware/validate-body.js';
 import { AppError } from '../../utils/app-error.js';
 import { Membership } from '../tournaments/membership.model.js';
 import { addEntries, getScoring } from '../scoring/scoring.service.js';
+import { syncTournament } from '../tournaments/progress.service.js';
 import { openTournament } from '../tournaments/tournaments.service.js';
 import { Match } from './match.model.js';
 import {
-  clearToss, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, listMatches, listMyMatches, recordToss, updateMatch,
+  clearToss, countMissing, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, listMatches, listMyMatches, recordToss, updateMatch,
 } from './matches.service.js';
 
 // Finds the match inside this tournament, for its scorer or the organizer.
@@ -42,15 +44,21 @@ export function createMatchesRouter({ publish }) {
   const organizerOnly = requireTournamentRole(ROLE.ORGANIZER);
 
   router.get('/', async (req, res) => {
-    res.json({ matches: await listMatches(req.params.tournamentId, req.userId) });
+    const { tournamentId } = req.params;
+    const matches = await listMatches(tournamentId, req.userId);
+    res.json({ matches, missing: await countMissing(tournamentId) });
   });
 
   router.post('/', organizerOnly, validateBody(createFixturesSchema), async (req, res) => {
-    res.status(201).json({ created: await createFixtures(req.params.tournamentId, req.body) });
+    const { tournamentId } = req.params;
+    const created = await createFixtures(tournamentId, req.body);
+    await syncTournament(tournamentId);
+    res.status(201).json({ created });
   });
 
   router.delete('/', organizerOnly, async (req, res) => {
     await deleteUnplayedMatches(req.params.tournamentId);
+    await syncTournament(req.params.tournamentId);
     res.status(204).end();
   });
 
@@ -67,6 +75,7 @@ export function createMatchesRouter({ publish }) {
 
   router.delete('/:matchId', organizerOnly, loadScoredMatch, async (req, res) => {
     await deleteMatch(req.match);
+    await syncTournament(req.match.tournamentId);
     publish(req.match.id, 'match:changed');
     res.status(204).end();
   });
@@ -93,6 +102,10 @@ export function createMatchesRouter({ publish }) {
 
   router.post('/:matchId/events', loadScoredMatch, validateBody(addEntriesSchema), async (req, res) => {
     const { summary, entries } = await addEntries(req.match._id, req.userId, req.body.entries);
+    if (!isDeepStrictEqual(summary.result, req.match.result)) {
+      // The score is saved whatever happens here. Opening the table tries again.
+      await syncTournament(req.match.tournamentId).catch((error) => console.error('Could not update the playoffs', error));
+    }
     // Entries sent again are published again. Watchers skip those they already have.
     publish(req.match.id, 'match:entries', { ...summary, entries });
     res.json(summary);

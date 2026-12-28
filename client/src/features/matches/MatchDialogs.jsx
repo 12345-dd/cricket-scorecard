@@ -1,9 +1,16 @@
-import { createFixturesSchema, matchDetailsSchema } from '@cricket/shared';
+import { createFixturesSchema, FORMAT, matchDetailsSchema, meetingsText } from '@cricket/shared';
 import { DialogForm } from '../../components/DialogForm.jsx';
 import { SelectField, TextField } from '../../components/TextField.jsx';
 import { request } from '../../lib/api.js';
 import { plural } from '../../lib/format.js';
 import { useForm } from '../../lib/useForm.js';
+
+function explain({ type, meetings, leagueMatches }, isFirst) {
+  if (type === FORMAT.KNOCKOUT) return 'The first round is drawn at random. Later rounds appear as teams win, on the days kept for them here.';
+  if (!isFirst) return 'Adds the league matches that teams still need.';
+  const league = leagueMatches === null ? `Every team plays the others ${meetingsText(meetings)}.` : 'Everyone plays as evenly as possible.';
+  return type === FORMAT.LEAGUE_PLAYOFFS ? `${league} The playoffs are added when the league is done.` : league;
+}
 
 // onSaved runs after each save, and should load the new data.
 export function CreateFixturesDialog({ path, tournament, missing, isFirst, onSaved, onClose }) {
@@ -34,9 +41,9 @@ export function CreateFixturesDialog({ path, tournament, missing, isFirst, onSav
   });
 
   return (
-    <DialogForm title={isFirst ? 'Create fixtures' : 'Add fixtures'} form={form} submitLabel={`Create ${plural(missing, 'match', 'matches')}`} onClose={onClose}>
+    <DialogForm title={tournament.format.type === FORMAT.KNOCKOUT ? 'Make the draw' : isFirst ? 'Create fixtures' : 'Add fixtures'} form={form} submitLabel={`Create ${plural(missing, 'match', 'matches')}`} onClose={onClose}>
       <p className="text-zinc-600">
-        {isFirst ? 'Every team plays the others once.' : 'Adds the matches that new teams still need.'} You can change any day or time later.
+        {explain(tournament.format, isFirst)} You can change any day or time later.
       </p>
       <div className="grid grid-cols-2 items-start gap-3">
         <TextField label="First day" type="date" hint="Or leave empty for now" {...field('startsOn')} />

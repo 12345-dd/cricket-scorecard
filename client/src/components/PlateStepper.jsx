@@ -31,11 +31,11 @@ export function PlateStepper({ label, value, onChange, min = 0, max, error }) {
           aria-describedby={error ? `${id}-error` : undefined}
           onFocus={(event) => event.target.select()}
           onChange={({ target }) => {
-            const digits = target.value.replace(/\D/g, '').slice(0, 2);
+            const digits = target.value.replace(/\D/g, '').slice(0, Math.max(2, String(max).length));
             onChange(digits === '' ? '' : Math.min(max, Number(digits)));
           }}
           onBlur={() => step(0)}
-          className="h-11 w-12 rounded-md bg-ink-950 text-center text-2xl font-extrabold text-white tabular-nums"
+          className="h-11 w-13 rounded-md bg-ink-950 text-center text-2xl font-extrabold text-white tabular-nums"
         />
         <button type="button" aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => step(1)} className={button}>
           +

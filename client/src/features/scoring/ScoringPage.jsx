@@ -1,8 +1,8 @@
-import { CirclePlus, CircleSlash, CloudOff, CloudUpload, LogOut, Pencil, RefreshCw, Undo2, UserX } from 'lucide-react';
+import { CirclePlus, CircleSlash, CloudOff, CloudUpload, LogOut, Pencil, RefreshCw, Trophy, Undo2, UserX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import {
-  bowlerProblem, chaseSetup, computeMatch, EVENT, formatOvers, INNINGS_END, isExtraOver, MATCH_STATUS, previewRevision, SIDE,
+  bowlerProblem, chaseSetup, computeMatch, EVENT, FINAL_STAGE, formatOvers, INNINGS_END, isExtraOver, MATCH_STATUS, previewRevision, SIDE,
   superOverRules,
 } from '@cricket/shared';
 import { Button, buttonClass } from '../../components/Button.jsx';
@@ -301,7 +301,7 @@ function Console({ match, saved, path, userId, onForget }) {
               icon: CircleSlash,
               label: innings.superOver ? 'Stop the super over' : 'Abandon match',
               onClick: () =>
-                window.confirm(innings.superOver ? 'Stop the super over? The match stays tied.' : 'Abandon the match with no result?') &&
+                window.confirm(innings.superOver ? `Stop the super over? ${match.stage ? 'The team placed higher goes through.' : 'The match stays tied.'}` : 'Abandon the match with no result?') &&
                 record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED }),
             },
           ]}
@@ -353,10 +353,19 @@ function Console({ match, saved, path, userId, onForget }) {
 
   function finished() {
     const { result, nextSuperOver } = state;
+    // A playoff has to send someone through.
+    const needsWinner = Boolean(match.stage) && Boolean(nextSuperOver);
+    const isTitle = match.stage === FINAL_STAGE && Boolean(result.winner);
     const shown = result.winner ? [result.winner] : ['home', 'away'];
     return (
       <Panel title={resultText(result, match)} detail={scoreLine({ ...match, score: state.innings })}>
         <Stage className="flex-1 gap-2 p-4 sm:gap-5 short:p-2">
+          {isTitle && (
+            <p className="flex items-center gap-2 rounded-full bg-highlight-400 px-4 py-1.5 font-extrabold text-ink-950 motion-safe:animate-pop sm:text-xl">
+              <Trophy size={20} aria-hidden="true" />
+              Champions
+            </p>
+          )}
           <div className="flex items-center gap-6">
             {shown.map((side) => (
               <Crest key={side} team={match[side]} opponent={side === 'away' ? match.home : undefined} className="h-20 motion-safe:animate-pop sm:h-36 short:h-16" />
@@ -365,7 +374,7 @@ function Console({ match, saved, path, userId, onForget }) {
           <p className="font-display text-xl leading-tight font-black sm:text-3xl max-sm:short:hidden">{result.winner ? match[result.winner].name : result.type === 'TIE' ? 'All square' : 'No result'}</p>
           <p className="text-sm text-zinc-200 sm:text-base">
             {nextSuperOver
-              ? `One over and two wickets each. ${match[nextSuperOver.side].name} bat first.`
+              ? `${needsWinner ? 'This match needs a winner. ' : ''}One over and two wickets each. ${match[nextSuperOver.side].name} bat first.`
               : 'Made a mistake? Undo takes you back to the last ball.'}
           </p>
         </Stage>
@@ -377,7 +386,7 @@ function Console({ match, saved, path, userId, onForget }) {
         <div className="grid grid-cols-2 gap-2">
           {undoButton}
           <Link to={path} className={buttonClass(nextSuperOver ? 'secondary' : 'primary')}>
-            {nextSuperOver ? 'Leave it tied' : 'Done'}
+            {needsWinner ? 'Decide later' : nextSuperOver ? 'Leave it tied' : 'Done'}
           </Link>
         </div>
       </Panel>

@@ -5,6 +5,7 @@ import { Crest } from '../../components/Crest.jsx';
 import { Stadium } from '../../components/Stadium.jsx';
 import { matchTime } from '../../lib/format.js';
 import { inningsOf, resultText, scoreText, superOverOf } from './score.js';
+import { StageTag } from './StageTag.jsx';
 import { StatusPill } from './StatusPill.jsx';
 
 const { SCHEDULED, LIVE, COMPLETED } = MATCH_STATUS;
@@ -54,6 +55,7 @@ export function FeaturedMatch({ match, tournamentId, userId, className = '' }) {
       </div>
       <div className="space-y-3 text-center">
         <div className="leading-snug">
+          <StageTag stage={match.stage} className="mb-1.5 inline-block text-sm" />
           <p className="font-bold text-highlight-400">{match.result ? resultText(match.result, match) : matchTime(match)}</p>
           {match.tournament && <p className="truncate text-sm text-zinc-200">{match.tournament.name}</p>}
         </div>

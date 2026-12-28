@@ -1,7 +1,7 @@
 import { Coins, Pencil, SquarePen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { MATCH_STATUS, TOSS_DECISION } from '@cricket/shared';
+import { FINAL_STAGE, MATCH_STATUS, stageLabel, TOSS_DECISION } from '@cricket/shared';
 import { Button, buttonClass, IconButton } from '../../components/Button.jsx';
 import { Page } from '../../components/Page.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
@@ -33,6 +33,7 @@ function headline(match) {
 }
 
 function subline(match) {
+  if (match.stage === FINAL_STAGE && match.result?.winner) return `Champions of ${match.tournament.name}`;
   if (match.result) return tossSummary(match);
   return match.scorer ? `Scorer: ${match.scorer.name}` : 'No scorer yet';
 }
@@ -116,7 +117,7 @@ export function MatchPage() {
           match.isOrganizer && (
             <div className="flex gap-2">
               <IconButton icon={Pencil} label="Change day, time or scorer" disabled={openEdit.busy} onClick={() => openEdit.run()} />
-              {match.status === SCHEDULED && (
+              {match.status === SCHEDULED && !match.stage && (
                 <IconButton
                   icon={Trash2}
                   label="Delete match"
@@ -157,7 +158,7 @@ export function MatchPage() {
   );
 
   return (
-    <Page title={`Match ${match.number}`} hasHero back={back}>
+    <Page title={match.stage ? stageLabel(match.stage) : `Match ${match.number}`} hasHero back={back}>
       {hasScorecard ? (
         <Scorecard match={match} path={path} banner={banner} />
       ) : (

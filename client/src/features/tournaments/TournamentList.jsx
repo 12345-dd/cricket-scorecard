@@ -15,7 +15,7 @@ function progressText({ matchCount, playedCount }) {
 }
 
 function TournamentCard({ tournament }) {
-  const { id, name, venue, startsOn, roles, myTeam, teamCount, matchCount, playedCount } = tournament;
+  const { id, name, venue, startsOn, roles, myTeam, teamCount, matchCount, playedCount, champion } = tournament;
   const part =
     (roles.includes(ROLE.ORGANIZER) && 'You organise this') || (roles.includes(ROLE.SCORER) && 'You score matches here');
   return (
@@ -31,8 +31,17 @@ function TournamentCard({ tournament }) {
         </span>
         <span className="block">
           <span className="flex justify-between gap-3 text-sm font-semibold text-zinc-600 tabular-nums">
-            <span>{progressText(tournament)}</span>
-            <span>{plural(teamCount, 'team')}</span>
+            {champion ? (
+              <span className="flex min-w-0 items-center gap-1.5 font-extrabold text-ink-950">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-highlight-400">
+                  <Trophy size={12} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <span className="truncate">Champions: {champion.name}</span>
+              </span>
+            ) : (
+              <span>{progressText(tournament)}</span>
+            )}
+            <span className="shrink-0">{plural(teamCount, 'team')}</span>
           </span>
           <span aria-hidden="true" className="mt-1.5 block h-2 overflow-hidden rounded-full bg-primary-100">
             <span className="block h-full rounded-full bg-highlight-400" style={{ width: `${matchCount > 0 ? (playedCount / matchCount) * 100 : 0}%` }} />

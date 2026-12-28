@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
-import { MATCH_STATUS, ROLE, TEAM_STATUS } from '@cricket/shared';
+import { DEFAULT_FORMAT, FORMAT, MATCH_STATUS, ROLE, TEAM_STATUS } from '@cricket/shared';
 import { AppError } from '../../utils/app-error.js';
 import { Team } from '../teams/team.model.js';
 import { listTeams } from '../teams/teams.service.js';
@@ -12,9 +12,10 @@ import { Tournament } from './tournament.model.js';
 const newLinkToken = () => randomBytes(16).toString('base64url');
 const forbidden = () => new AppError(403, 'FORBIDDEN', 'You do not have access to this tournament');
 
-const presentTournament = ({ id, name, venue, startsOn, rules, points }) => ({
-  id, name, venue, startsOn, rules, points,
+const presentTournament = ({ id, name, venue, startsOn, rules, points, format = DEFAULT_FORMAT }) => ({
+  id, name, venue, startsOn, rules, points, format,
 });
+const presentChampion = (team) => (team ? { id: team.id, name: team.name, shortName: team.shortName } : null);
 
 export async function createTournament(userId, details) {
   const tournamentId = new mongoose.Types.ObjectId();
@@ -42,7 +43,7 @@ export async function listMyTournaments(userId) {
   const { memberships, teams, tournamentIds } = await findMyPlaces(userId);
   const inThese = { tournamentId: { $in: tournamentIds } };
   const [tournaments, matches, entered] = await Promise.all([
-    Tournament.find({ _id: { $in: tournamentIds } }).sort({ createdAt: -1 }),
+    Tournament.find({ _id: { $in: tournamentIds } }).sort({ createdAt: -1 }).populate('championId', 'name shortName'),
     Match.find(inThese).select('tournamentId status').lean(),
     Team.find({ ...inThese, status: TEAM_STATUS.APPROVED }).select('tournamentId').lean(),
   ]);
@@ -60,6 +61,7 @@ export async function listMyTournaments(userId) {
       myTeam: team ? { name: team.name, status: team.status } : null,
       teamCount: entered.filter(inThis).length,
       matchCount: fixtures.length,
+      champion: presentChampion(tournament.championId),
       playedCount: fixtures.filter(({ status }) => status === MATCH_STATUS.COMPLETED).length,
     };
   });
@@ -81,10 +83,11 @@ export async function openTournament(tournamentId, userId) {
 export async function getTournament(tournamentId, userId) {
   const { tournament, isOrganizer } = await openTournament(tournamentId, userId);
   const { token, open } = tournament.registration;
-  const [teams, scorers, matchCount] = await Promise.all([
+  const [teams, scorers, matchCount, champion] = await Promise.all([
     listTeams(tournamentId, { userId, isOrganizer }),
     isOrganizer ? listScorers(tournamentId) : null,
     Match.countDocuments({ tournamentId }),
+    tournament.championId && Team.findById(tournament.championId),
   ]);
   return {
     tournament: presentTournament(tournament),
@@ -93,11 +96,28 @@ export async function getTournament(tournamentId, userId) {
     scoring: isOrganizer ? { token: tournament.scorerToken ?? null, scorers } : null,
     teams,
     matchCount,
+    champion: presentChampion(champion),
   };
 }
 
-export const updateTournament = async (tournamentId, details) =>
-  presentTournament(await Tournament.findByIdAndUpdate(tournamentId, details, { returnDocument: 'after' }));
+// Changing how the title is won must not undo what has been played.
+async function checkFormatChange(tournamentId, next) {
+  const { format: now = DEFAULT_FORMAT } = await Tournament.findById(tournamentId).select('format').lean();
+  const { KNOCKOUT } = FORMAT;
+  if (now.type !== next.type && [now.type, next.type].includes(KNOCKOUT) && (await Match.exists({ tournamentId }))) {
+    throw new AppError(409, 'FIXTURES_MADE', 'Delete the fixtures before changing to or from a knockout');
+  }
+  const changesPlayoffs = now.type !== next.type || (next.type === FORMAT.LEAGUE_PLAYOFFS && now.playoffs !== next.playoffs);
+  if (changesPlayoffs && (await Match.exists({ tournamentId, stage: { $ne: null }, status: { $ne: MATCH_STATUS.SCHEDULED } }))) {
+    throw new AppError(409, 'PLAYOFFS_STARTED', 'The playoffs have started, so how the title is won can’t be changed');
+  }
+}
+
+// Run syncTournament afterwards.
+export async function updateTournament(tournamentId, details) {
+  if (details.format) await checkFormatChange(tournamentId, details.format);
+  return presentTournament(await Tournament.findByIdAndUpdate(tournamentId, details, { returnDocument: 'after' }));
+}
 
 async function updateRegistration(tournamentId, change) {
   const { registration } = await Tournament.findByIdAndUpdate(tournamentId, change, {

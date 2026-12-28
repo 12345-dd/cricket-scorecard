@@ -1,13 +1,17 @@
-import { FORM } from '@cricket/shared';
+import { useState } from 'react';
+import { FORM, FORMAT } from '@cricket/shared';
 import { Card } from '../../components/Card.jsx';
 import { Crest } from '../../components/Crest.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
 import { LoadError, Loading } from '../../components/PageState.jsx';
 import { PlateText } from '../../components/PlateText.jsx';
 import { Stage } from '../../components/Stage.jsx';
+import { Tabs } from '../../components/Tabs.jsx';
 import { plural } from '../../lib/format.js';
 import { teamLook } from '../../lib/teamLook.js';
 import { useResource } from '../../lib/useResource.js';
+import { Bracket } from './Bracket.jsx';
+import { ChampionPanel } from './ChampionPanel.jsx';
 
 const CELL = 'w-5.5 shrink-0 text-right tabular-nums sm:w-8';
 const WIDE_ONLY = 'max-sm:hidden';
@@ -38,12 +42,13 @@ function Form({ form, className = '' }) {
   );
 }
 
-function TeamRow({ row, rank, isLeader }) {
+// goesThrough: the team is in a place that leads to the playoffs.
+function TeamRow({ row, rank, isLeader, goesThrough }) {
   const { team, played, won, lost, tied, noResult, netRunRate, points, form } = row;
   return (
     <li className={`flex items-center gap-1 border-b border-zinc-100 pr-1.5 max-sm:text-sm sm:gap-2 sm:pr-3 ${isLeader ? 'bg-highlight-400/15' : ''}`}>
       <span aria-hidden="true" className="h-3/5 w-1 shrink-0 rounded-full" style={{ background: teamLook(team).colour }} />
-      <span className="w-4.5 shrink-0 text-center font-extrabold text-ink-950 tabular-nums sm:w-8 sm:text-lg">{rank}</span>
+      <span title={goesThrough ? 'A place in the playoffs' : undefined} className={`grid h-6 w-5 shrink-0 place-items-center rounded font-extrabold text-ink-950 tabular-nums sm:h-8 sm:w-8 sm:text-lg ${goesThrough ? 'bg-highlight-400' : ''}`}>{rank}</span>
       <Crest team={team} className="h-7 sm:h-9" />
       <div className="flex min-w-0 flex-1 flex-col gap-1 pl-1 sm:pl-1.5 2xl:flex-row 2xl:items-center 2xl:gap-4">
         <p title={team.name} className="line-clamp-2 min-w-0 leading-tight font-bold text-ink-950 sm:line-clamp-1 2xl:flex-1">{team.name}</p>
@@ -91,18 +96,54 @@ function Leader({ row, playedCount, matchCount }) {
         <div className="h-2 overflow-hidden rounded-full bg-white/20">
           <div className="h-full rounded-full bg-highlight-400" style={{ width: `${(100 * playedCount) / matchCount}%` }} />
         </div>
-        <p className="mt-2 text-sm text-zinc-200 tabular-nums">{left > 0 ? `${plural(left, 'match', 'matches')} left to play` : 'Every match has been played'}</p>
+        <p className="mt-2 text-sm text-zinc-200 tabular-nums">{left > 0 ? `${plural(left, 'league match', 'league matches')} left to play` : 'The league is finished'}</p>
       </div>
     </Stage>
   );
 }
 
+function PointsTable({ tournament, data: { rows, playedCount, bracket } }) {
+  const { win, shared } = tournament.points;
+  const hasLeader = playedCount > 0;
+  // The teams above this line play for the title.
+  const throughCount = Math.max(0, ...bracket.flatMap(({ home, away }) => [home.from.seed ?? 0, away.from.seed ?? 0]));
+  return (
+    <section aria-label="Points table" className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-ink-950/5">
+      <div className="flex shrink-0 items-center gap-1 bg-ink-950 py-2.5 pr-2.5 pl-3 text-sm font-bold text-white sm:gap-2 sm:pr-3 sm:pl-4">
+        <h2 className="min-w-0 flex-1 truncate text-highlight-400">Points table</h2>
+        <span className="w-34 shrink-0 max-2xl:hidden">Latest</span>
+        <Heading title="Played" className={CELL}>P</Heading>
+        <Heading title="Won" className={CELL}>W</Heading>
+        <Heading title="Lost" className={CELL}>L</Heading>
+        <Heading title="Tied" className={`${CELL} ${WIDE_ONLY}`}>T</Heading>
+        <Heading title="No result" className={`${CELL} ${WIDE_ONLY}`}>NR</Heading>
+        <Heading title="Net run rate" className={RATE}>NRR</Heading>
+        <Heading title="Points" className={POINTS}>Pts</Heading>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col px-1 pb-2 sm:px-2">
+        <PagedList
+          label="Teams, best first"
+          items={rows}
+          row={3.375}
+          maxRow={4.5}
+          renderItem={(row, index) => <TeamRow key={row.team.id} row={row} rank={index + 1} isLeader={hasLeader && index === 0} goesThrough={index < throughCount} />}
+        />
+      </div>
+      <p className="shrink-0 bg-primary-50 px-3 py-2 text-sm leading-tight text-zinc-600 sm:px-4 max-sm:short:hidden">
+        {hasLeader ? `Win ${win}, tie or no result ${shared}. Level on points: run rate decides.${throughCount > 0 ? ` The top ${throughCount} go through.` : ''}` : 'No results yet. The table fills in as matches finish.'}
+      </p>
+    </section>
+  );
+}
+
 export function TableTab({ tournament }) {
+  const [picked, setPicked] = useState(null);
   const { data, error, reload } = useResource(`/tournaments/${tournament.id}/standings`);
   if (!data) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
 
-  const { rows, playedCount, matchCount } = data;
-  if (rows.length === 0) {
+  const { rows, playedCount, matchCount, leagueDone, bracket, champion } = data;
+  const isKnockout = tournament.format.type === FORMAT.KNOCKOUT;
+  if (rows.length === 0 && !isKnockout) {
     return (
       <Card aria-label="Points table" className="flex flex-1 flex-col items-center justify-center text-center">
         <h2 className="text-lg font-extrabold text-ink-950">No teams yet</h2>
@@ -111,36 +152,24 @@ export function TableTab({ tournament }) {
     );
   }
 
-  const { win, shared } = tournament.points;
-  const hasLeader = playedCount > 0;
+  const hasPlayoffs = !isKnockout && bracket.length > 0;
+  const showsBracket = isKnockout || (hasPlayoffs && (picked ?? (leagueDone ? 'playoffs' : 'points')) === 'playoffs');
   return (
     <div className="flex min-h-0 flex-1 gap-4">
-      {hasLeader && <Leader row={rows[0]} playedCount={playedCount} matchCount={matchCount} />}
-      <section aria-label="Points table" className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-ink-950/5">
-        <div className="flex shrink-0 items-center gap-1 bg-ink-950 py-2.5 pr-2.5 pl-3 text-sm font-bold text-white sm:gap-2 sm:pr-3 sm:pl-4">
-          <h2 className="min-w-0 flex-1 truncate text-highlight-400">Points table</h2>
-          <span className="w-34 shrink-0 max-2xl:hidden">Latest</span>
-          <Heading title="Played" className={CELL}>P</Heading>
-          <Heading title="Won" className={CELL}>W</Heading>
-          <Heading title="Lost" className={CELL}>L</Heading>
-          <Heading title="Tied" className={`${CELL} ${WIDE_ONLY}`}>T</Heading>
-          <Heading title="No result" className={`${CELL} ${WIDE_ONLY}`}>NR</Heading>
-          <Heading title="Net run rate" className={RATE}>NRR</Heading>
-          <Heading title="Points" className={POINTS}>Pts</Heading>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col px-1 pb-2 sm:px-2">
-          <PagedList
-            label="Teams, best first"
-            items={rows}
-            row={3.375}
-            maxRow={4.5}
-            renderItem={(row, index) => <TeamRow key={row.team.id} row={row} rank={index + 1} isLeader={hasLeader && index === 0} />}
+      {champion && <ChampionPanel champion={champion} detail={tournament.name} />}
+      {!champion && !showsBracket && playedCount > 0 && <Leader row={rows[0]} playedCount={playedCount} matchCount={matchCount} />}
+      <div className="flex min-w-0 flex-1 flex-col gap-3 short:gap-2">
+        {hasPlayoffs && (
+          <Tabs
+            label="Table or playoffs"
+            tone="surface"
+            items={[{ key: 'points', label: 'Points' }, { key: 'playoffs', label: 'Playoffs' }]}
+            value={showsBracket ? 'playoffs' : 'points'}
+            onChange={setPicked}
           />
-        </div>
-        <p className="shrink-0 bg-primary-50 px-3 py-2 text-sm leading-tight text-zinc-600 sm:px-4 max-sm:short:hidden">
-          {hasLeader ? `Win ${win}, tie or no result ${shared}. Level on points: run rate decides.` : 'No results yet. The table fills in as matches finish.'}
-        </p>
-      </section>
+        )}
+        {showsBracket ? <Bracket tournament={tournament} nodes={bracket} leagueDone={leagueDone} /> : <PointsTable tournament={tournament} data={data} />}
+      </div>
     </div>
   );
 }

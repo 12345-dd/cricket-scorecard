@@ -44,7 +44,7 @@ export function PagedList({ label, items, row, maxRow, column, cards = false, ac
                   <button type="button" aria-label="Previous page" disabled={page === 0} onClick={() => setFirst(start - layout.perPage)} className={button}>
                     <ChevronLeft size={20} aria-hidden="true" />
                   </button>
-                  <p role="status" className="text-sm font-semibold whitespace-nowrap text-zinc-600 tabular-nums">
+                  <p role="status" className="text-sm font-semibold whitespace-nowrap text-zinc-600 tabular-nums in-[.on-primary]:text-white">
                     {start + 1}–{end} of {items.length}
                   </p>
                   <button type="button" aria-label="Next page" disabled={page === layout.pages - 1} onClick={() => setFirst(end)} className={button}>

@@ -20,7 +20,10 @@ const matchSchema = new mongoose.Schema(
     // Home and away only tell the two teams apart.
     homeId: { type: ObjectId, required: true, ref: 'Team' },
     awayId: { type: ObjectId, required: true, ref: 'Team' },
+    // The two teams, and which meeting it is. For a playoff, its stage.
     pairKey: { type: String, required: true },
+    // SF1, FINAL and so on for a playoff or knockout match. null in the league.
+    stage: { type: String, default: null },
     number: { type: Number, required: true },
     playsOn: { type: String, default: null },
     startsAt: { type: String, default: null },
@@ -44,7 +47,7 @@ const matchSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// Each pair of teams meets once.
+// The same match is never made twice.
 matchSchema.index({ tournamentId: 1, pairKey: 1 }, { unique: true });
 matchSchema.index({ scorerId: 1 });
 

@@ -2,6 +2,8 @@ export * from './bowling.limits.js';
 export * from './events.js';
 export * from './event.log.js';
 export * from './fixtures.js';
+export * from './format.js';
+export * from './match.decided.js';
 export * from './match.result.js';
 export * from './match.state.js';
 export * from './nrr.js';

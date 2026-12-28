@@ -141,9 +141,28 @@ function OverBalls({ balls, legalBalls, ballsPerOver }) {
 
 function Stat({ label, children }) {
   return (
-    <div className="min-w-0 flex-1 px-3 first:pl-0 last:pr-0">
-      <dt className="truncate text-sm text-zinc-200">{label}</dt>
-      <dd className="text-xl leading-tight font-extrabold tabular-nums">{children}</dd>
+    <div className="flex items-baseline justify-between gap-2">
+      <dt className="truncate text-zinc-200">{label}</dt>
+      <dd className="shrink-0 text-base leading-tight font-extrabold tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+// The overs bowled, as a dial that fills up.
+function OversDial({ innings: { legalBalls, oversText }, rules: { oversPerInnings, ballsPerOver } }) {
+  const share = Math.min(1, legalBalls / (oversPerInnings * ballsPerOver));
+  return (
+    <div className="flex shrink-0 items-center gap-2.5">
+      <p className="text-right text-sm leading-tight text-zinc-200">
+        <span className="sr-only">{oversText} </span>of {plural(oversPerInnings, 'over')}
+      </p>
+      <div aria-hidden="true" className="relative grid size-15 place-items-center short:size-12">
+        <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" fill="none" strokeWidth="4">
+          <circle cx="20" cy="20" r="17.500" className="fill-ink-950/55 stroke-white/20" />
+          <circle cx="20" cy="20" r="17.500" pathLength="100" strokeDasharray={`${share * 100} 100`} className="stroke-highlight-400 transition-[stroke-dasharray] duration-500" />
+        </svg>
+        <b className="relative font-extrabold tabular-nums short:text-sm">{oversText}</b>
+      </div>
     </div>
   );
 }
@@ -198,17 +217,25 @@ function LargeBoard({ innings, rules, team, opponent, look, bowlingLook, striker
   const started = innings.overs.length > 0;
   return (
     <section aria-label="Score" className={`${BOARD} min-h-0 gap-4 p-5 short:gap-3 short:p-4`}>
-      <div className="flex shrink-0 items-center gap-x-4 gap-y-2 max-xl:flex-wrap">
-        <Crest team={team} opponent={opponent} className="h-16 short:h-13" />
+      <div className="flex shrink-0 items-center gap-4">
+        <Crest team={team} opponent={opponent} className="h-14 short:h-11" />
         <div className="min-w-0 flex-1">
-          <p title={team.name} className="line-clamp-2 font-display text-2xl leading-tight font-black short:text-xl max-xl:text-xl">{team.name}</p>
-          <p className="text-zinc-200 tabular-nums">
-            <Overs innings={innings} rules={rules} />
-          </p>
+          <p title={team.name} className="line-clamp-2 font-display text-2xl leading-tight font-black short:line-clamp-1 short:text-xl max-xl:text-xl">{team.name}</p>
+          <p className="text-sm text-zinc-200">{innings.superOver ? <b className="text-highlight-400">Super over</b> : target === null ? 'Batting first' : 'Batting second'}</p>
         </div>
-        <div role="status" className="shrink-0 max-xl:basis-full">
-          <PlateText value={`${runs}/${wickets}`} size="md" />
+        <OversDial innings={innings} rules={rules} />
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-2xl bg-ink-950/55 px-4 py-3 ring-1 ring-white/10 ring-inset short:py-2">
+        <div role="status" className="shrink-0">
+          <PlateText value={`${runs}/${wickets}`} size="board" />
         </div>
+        <dl className="min-w-36 flex-1 space-y-0.5 text-sm leading-tight">
+          <Stat label="Run rate">{rateText(runRate)}</Stat>
+          {isChase ? <Stat label="Rate needed">{rateText(innings.requiredRunRate)}</Stat> : <Stat label="Extras">{innings.extras.total}</Stat>}
+          <Stat label={innings.fallOfWickets.length > 0 ? 'Since wicket' : 'Opening stand'}>
+            {runs - lastWicket.runs} <span className="font-semibold text-zinc-200">({innings.legalBalls - lastWicket.legalBalls})</span>
+          </Stat>
+        </dl>
       </div>
       {isChase && (
         <p className="-my-1 rounded-lg bg-highlight-400 px-3 py-1.5 text-center font-extrabold text-ink-950 tabular-nums">
@@ -241,15 +268,6 @@ function LargeBoard({ innings, rules, team, opponent, look, bowlingLook, striker
         <OverBalls balls={balls} legalBalls={legalBalls} ballsPerOver={rules.ballsPerOver} />
       </div>
 
-      {(started || isChase) && (
-        <dl className="flex shrink-0 divide-x divide-white/20">
-          <Stat label="Run rate">{rateText(runRate)}</Stat>
-          {isChase ? <Stat label="Rate needed">{rateText(innings.requiredRunRate)}</Stat> : <Stat label="Extras">{innings.extras.total}</Stat>}
-          <Stat label={innings.fallOfWickets.length > 0 ? 'Since last wicket' : 'Opening stand'}>
-            {runs - lastWicket.runs} <span className="text-sm font-semibold text-zinc-200">({innings.legalBalls - lastWicket.legalBalls})</span>
-          </Stat>
-        </dl>
-      )}
       <div className="hidden shrink-0 empty:hidden [@media(min-height:46rem)]:block">
         {isChase && (
           <div className="space-y-2">

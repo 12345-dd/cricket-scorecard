@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Crest } from '../../components/Crest.jsx';
 import { matchTime } from '../../lib/format.js';
 import { inningsOf, otherSide, resultText, scoreText, superOverOf } from './score.js';
+import { StageTag } from './StageTag.jsx';
 import { StatusPill } from './StatusPill.jsx';
 
 // Heights for PagedList, in rem.
@@ -36,7 +37,8 @@ export function MatchCard({ match, tournamentId, userId, detail }) {
         className={`flex h-full flex-col rounded-2xl bg-white px-3.5 pt-2 pb-1.5 shadow-card ring-1 transition-shadow hover:ring-2 hover:ring-primary-500 ${live ? 'ring-red-600/50' : 'ring-ink-950/5'}`}
       >
         <span className="flex items-center justify-between gap-2 border-b border-zinc-100 pb-1.5">
-          <span className={`min-w-0 truncate text-sm ${match.result ? 'font-bold text-primary-700' : 'text-zinc-600'}`}>
+          <StageTag stage={match.stage} />
+          <span className={`min-w-0 flex-1 truncate text-sm ${match.result ? 'font-bold text-primary-700' : 'text-zinc-600'}`}>
             {match.result ? resultText(match.result, match, { short: true }) : (detail ?? (match.playsOn ? matchTime(match) : `Match ${match.number}`))}
           </span>
           <StatusPill match={match} userId={userId} />

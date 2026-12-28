@@ -118,7 +118,13 @@ export async function updateTeam(team, { name, shortName }) {
 }
 
 async function requireNoFixtures(team) {
-  if (await Match.exists({ tournamentId: team.tournamentId, $or: [{ homeId: team._id }, { awayId: team._id }] })) {
+  const { _id, tournamentId } = team;
+  // seeds: a team that skips the first round of a knockout has no match yet, but is in the draw.
+  const [match, drawn] = await Promise.all([
+    Match.exists({ tournamentId, $or: [{ homeId: _id }, { awayId: _id }] }),
+    Tournament.exists({ _id: tournamentId, seeds: _id }),
+  ]);
+  if (match || drawn) {
     throw new AppError(409, 'IN_FIXTURES', `${team.name} is in the fixtures. Delete its matches first`);
   }
 }
