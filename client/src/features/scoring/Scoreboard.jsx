@@ -1,6 +1,6 @@
 import { ArrowLeftRight } from 'lucide-react';
 import { Crest } from '../../components/Crest.jsx';
-import { PlateText } from '../../components/PlateText.jsx';
+import { BigScore } from '../../components/BigScore.jsx';
 import { PlayerBadge } from '../../components/PlayerBadge.jsx';
 import { plural } from '../../lib/format.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
@@ -51,7 +51,7 @@ function SmallBoard({ innings, rules, team, striker, nonStriker, bowler, balls, 
     <section aria-label="Score" className={`${BOARD} gap-2.5 p-3 sm:p-4`}>
       <div className="flex items-center justify-between gap-3">
         <div role="status" className="shrink-0">
-          <PlateText value={`${innings.runs}/${innings.wickets}`} size="md" />
+          <BigScore runs={innings.runs} wickets={innings.wickets} size="md" />
         </div>
         <div className="min-w-0 text-right leading-tight">
           <p className="truncate font-bold">{team.name}</p>
@@ -153,7 +153,7 @@ function OversDial({ innings: { legalBalls, oversText }, rules: { oversPerInning
   const share = Math.min(1, legalBalls / (oversPerInnings * ballsPerOver));
   return (
     <div className="flex shrink-0 items-center gap-2.5">
-      <p className="text-right text-sm leading-tight text-zinc-200">
+      <p className="text-right text-sm leading-tight text-zinc-200 max-xl:sr-only">
         <span className="sr-only">{oversText} </span>of {plural(oversPerInnings, 'over')}
       </p>
       <div aria-hidden="true" className="relative grid size-15 place-items-center short:size-12">
@@ -225,14 +225,14 @@ function LargeBoard({ innings, rules, team, opponent, look, bowlingLook, striker
         </div>
         <OversDial innings={innings} rules={rules} />
       </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-2xl bg-ink-950/55 px-4 py-3 ring-1 ring-white/10 ring-inset short:py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 xl:gap-x-7">
         <div role="status" className="shrink-0">
-          <PlateText value={`${runs}/${wickets}`} size="board" />
+          <BigScore runs={runs} wickets={wickets} />
         </div>
-        <dl className="min-w-36 flex-1 space-y-0.5 text-sm leading-tight">
+        <dl className="min-w-24 flex-1 space-y-0.5 text-sm leading-tight">
           <Stat label="Run rate">{rateText(runRate)}</Stat>
-          {isChase ? <Stat label="Rate needed">{rateText(innings.requiredRunRate)}</Stat> : <Stat label="Extras">{innings.extras.total}</Stat>}
-          <Stat label={innings.fallOfWickets.length > 0 ? 'Since wicket' : 'Opening stand'}>
+          {isChase ? <Stat label="Needed">{rateText(innings.requiredRunRate)}</Stat> : <Stat label="Extras">{innings.extras.total}</Stat>}
+          <Stat label="Stand">
             {runs - lastWicket.runs} <span className="font-semibold text-zinc-200">({innings.legalBalls - lastWicket.legalBalls})</span>
           </Stat>
         </dl>

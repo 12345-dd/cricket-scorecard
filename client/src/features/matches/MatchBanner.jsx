@@ -1,5 +1,5 @@
 import { Crest } from '../../components/Crest.jsx';
-import { PlateText } from '../../components/PlateText.jsx';
+import { BigScore } from '../../components/BigScore.jsx';
 import { Stadium } from '../../components/Stadium.jsx';
 import { matchTime } from '../../lib/format.js';
 import { inningsOf, otherSide, scoreText, superOverOf } from './score.js';
@@ -22,7 +22,7 @@ function Side({ match, side, slim }) {
         </p>
         {innings && (
           <p className={`flex shrink-0 items-center gap-2.5 ${mirrored ? 'sm:flex-row-reverse' : ''} ${lost ? 'opacity-75' : ''}`}>
-            <PlateText value={scoreText(innings)} size="score" />
+            <BigScore runs={innings.runs} wickets={innings.wickets} size="sm" />
             <span className="text-sm text-zinc-200 tabular-nums xl:text-base">
               <span className="max-sm:hidden">{innings.oversText} overs</span>
               {superOver && <span className="font-bold text-highlight-400 sm:block">SO {scoreText(superOver)}</span>}

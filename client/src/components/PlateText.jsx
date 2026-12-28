@@ -12,8 +12,6 @@ const TONES = {
 const SIZES = {
   sm: 'h-10 w-7 rounded-sm text-xl',
   md: 'h-11 w-8 rounded-sm text-2xl sm:h-14 sm:w-10 sm:text-4xl',
-  score: 'h-8 w-6 rounded-sm text-lg sm:h-10 sm:w-7 sm:text-xl xl:h-14 xl:w-10 xl:text-4xl short:xl:h-11 short:xl:w-8 short:xl:text-2xl',
-  board: 'h-15 w-11 rounded-md text-5xl short:h-13 short:w-9.5 short:text-4xl',
   lg: 'h-14 w-10 rounded-md text-4xl sm:h-20 sm:w-14 sm:text-6xl',
 };
 
@@ -25,29 +23,21 @@ const segmenter = new Intl.Segmenter();
 export const splitCharacters = (text) => Array.from(segmenter.segment(text), (part) => part.segment);
 
 // Each character hangs on its own plate and swings in only when it changes.
-// In a score such as 45/2, the wickets are gold and the slash is a thin line between them.
 export function PlateText({ value, tone = 'light', size = 'lg' }) {
   const text = String(value);
-  const slash = /^\d+\/\d+$/.test(text) ? text.indexOf('/') : -1;
 
   return (
     <span className="inline-flex items-center gap-1">
       <span className="sr-only">{text}</span>
-      {splitCharacters(text).map((char, index) =>
-        index === slash ? (
-          <span key="slash" aria-hidden="true" className={`relative grid place-items-center bg-none! shadow-none! ${SIZES[size]} w-3!`}>
-            <span className="h-4/5 w-1 rotate-[16deg] rounded-full bg-highlight-400" />
-          </span>
-        ) : (
+      {splitCharacters(text).map((char, index) => (
         <span
           key={`${index}-${char}`}
           aria-hidden="true"
-          className={`grid origin-top place-items-center leading-none font-extrabold tabular-nums motion-safe:animate-hang ${SIZES[size]} ${char === ' ' ? TONES.empty : `${HINGE} ${TONES[slash >= 0 && index > slash ? 'highlight' : tone]}`}`}
+          className={`grid origin-top place-items-center leading-none font-extrabold tabular-nums motion-safe:animate-hang ${SIZES[size]} ${char === ' ' ? TONES.empty : `${HINGE} ${TONES[tone]}`}`}
         >
           {char}
         </span>
-        ),
-      )}
+      ))}
     </span>
   );
 }
