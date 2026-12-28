@@ -60,6 +60,13 @@ function teamColours(hue) {
   return Object.fromEntries(shades.flat());
 }
 
+// The two lines of a chart on a dark panel: accent, and a lighter brand. They always differ, also for colour-blind people.
+const CHART_APART = (100 * Math.PI) / 180;
+function chartColours(main, light) {
+  const apart = Math.abs(Math.atan2(Math.sin(main.hue - light.hue), Math.cos(main.hue - light.hue)));
+  return { 'chart-1': toHex(0.69, 0.15, light.hue), 'chart-2': toHex(0.63, 0.16, apart < CHART_APART ? light.hue + Math.PI : main.hue) };
+}
+
 export function buildPalette({ brand, accent }) {
   const main = toOklch(brand);
   const light = toOklch(accent);
@@ -80,6 +87,7 @@ export function buildPalette({ brand, accent }) {
     'highlight-300': toHex(Math.min(0.97, glow + 0.03), light.chroma * 0.75, light.hue),
     'highlight-400': toHex(glow, light.chroma, light.hue),
     surface: shade(0.962, 0.009),
+    ...chartColours(main, light),
     ...teamColours(main.hue),
   };
 }

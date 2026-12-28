@@ -208,6 +208,34 @@ describe('the toss', () => {
   });
 });
 
+describe('the public match page', () => {
+  const visit = (which = matchId) => request(server).get(`/api/live/${which}`);
+
+  it('shows the match and its log to anyone, without personal details', async () => {
+    await open();
+    await add(1, four);
+    const { status, body, text } = await visit();
+    expect(status).toBe(200);
+    expect(body.log).toEqual((await scoring()).log);
+    expect(body.match).toMatchObject({
+      id: matchId, status: 'LIVE', lastSeq: 4, score: [{ runs: 4 }], tournament: { name: 'Cup', venue: 'Turf 9' }, toss: { winner: 'home' },
+    });
+    expect(body.match.sides.home.map((player) => player.id)).toEqual(home);
+    for (const secret of ['Sana', 'Olive', '@example.com', scorer.id, organizer.id, id, 'canScore', 'oken']) expect(text).not.toContain(secret);
+  });
+
+  it('shows no players before the toss', async () => {
+    await organizer.del(`${path}/toss`);
+    const { body, text } = await visit();
+    expect(body).toMatchObject({ log: [], match: { status: 'SCHEDULED', toss: null, score: [], result: null, rules: { oversPerInnings: 1 } } });
+    expect(text).not.toContain('Player 1');
+  });
+
+  it('says so when there is no such match', async () => {
+    for (const wrong of ['nonsense', id]) expect((await visit(wrong)).body.error.code).toBe('NOT_FOUND');
+  });
+});
+
 describe('live updates', () => {
   const sockets = [];
   const socketFor = (token) => {
@@ -244,9 +272,23 @@ describe('live updates', () => {
     expect(updates).toBe(0);
   });
 
-  it('are refused to strangers and to people not signed in', async () => {
+  it('reach anyone with the public link, without an account', async () => {
+    const socket = socketFor(undefined);
+    expect(await watch(socket)).toEqual({ ok: false, code: 'NOT_SIGNED_IN' });
+    const watchPublic = (details) => socket.timeout(5000).emitWithAck('live:watch', details);
+    expect(await watchPublic(null)).toEqual({ ok: false, code: 'NOT_FOUND' });
+    expect(await watchPublic({ matchId: { $ne: null } })).toEqual({ ok: false, code: 'NOT_FOUND' });
+    expect(await watchPublic({ matchId: id })).toEqual({ ok: false, code: 'NOT_FOUND' });
+    expect(await watchPublic({ matchId })).toEqual({ ok: true });
+    const update = next(socket, 'match:entries');
+    await open();
+    expect(await update).toMatchObject({ matchId, lastSeq: 3 });
+    // The people scoring are never named.
+    expect(JSON.stringify(await update)).not.toContain(scorer.id);
+  });
+
+  it('are refused to strangers and to old tokens', async () => {
     expect((await next(socketFor('nonsense'), 'connect_error')).message).toBe('NOT_SIGNED_IN');
-    expect((await next(socketFor(undefined), 'connect_error')).message).toBe('NOT_SIGNED_IN');
     const socket = socketFor(stranger.token);
     expect(await watch(socket)).toEqual({ ok: false, code: 'FORBIDDEN' });
     expect(await watch(socket, null)).toEqual({ ok: false, code: 'FORBIDDEN' });

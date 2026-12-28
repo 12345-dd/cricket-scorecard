@@ -31,6 +31,10 @@ Every ball is kept on the phone and sent when the connection returns, even if th
 
 The app itself opens offline only when built and served over HTTPS (or on localhost), not with `npm run dev`.
 
+## Live match page
+
+Every match has a public page at `/live/<match id>`. Anyone with the link can follow it without an account: score, ball by ball, scorecard, charts and a CSV download. It shows player names, but no accounts, emails or scorers. Share it with the share button on the match.
+
 ## Workspaces
 
 - `shared`: code used by both client and server

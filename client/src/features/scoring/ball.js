@@ -69,6 +69,9 @@ export function ballLabel({ kind, runs, runsFrom, total, wicket }) {
   return `${total}${runs > 0 ? (SUFFIX[runsFrom] ?? '') : ''}`;
 }
 
+// Colours of a ball that stands out, by its label. Others take the colour of the place they are in.
+export const BALL_TONES = { W: 'bg-red-600 text-white', 4: 'bg-highlight-400 text-ink-950', 6: 'bg-highlight-400 text-ink-950' };
+
 export const DISMISSAL_LABELS = {
   BOWLED: 'Bowled',
   CAUGHT: 'Caught',

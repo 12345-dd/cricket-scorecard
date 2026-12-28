@@ -10,7 +10,7 @@ import { plural } from '../../lib/format.js';
 import { teamLook } from '../../lib/teamLook.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { useResource } from '../../lib/useResource.js';
-import { ballLabel, describeBall } from '../scoring/ball.js';
+import { BALL_TONES, ballLabel, describeBall } from '../scoring/ball.js';
 import { otherSide, scoreText } from './score.js';
 import { buildScorecard, extrasText, standouts } from './scorecard.js';
 
@@ -204,8 +204,6 @@ function BowlingCard({ innings, team, opponent, header, switcher, className = ''
   );
 }
 
-const BALL_TONES = { W: 'bg-red-600 text-white', 4: 'bg-highlight-400 text-ink-950', 6: 'bg-highlight-400 text-ink-950' };
-
 function OverRow({ over }) {
   return (
     <li className="flex items-center gap-3 border-b border-zinc-100">
@@ -259,15 +257,15 @@ function OversCard({ innings, team, opponent, header, switcher, className = '' }
   );
 }
 
-// Small screens: the best of each innings, under the score.
-function StandoutsCard({ match, parts }) {
+// The best of each innings.
+export function StandoutsCard({ match, parts, className = 'flex-1' }) {
   const rows = standouts(parts).flatMap(({ innings, batter, bowler }) => [
     batter && { key: `${innings.side}-bat`, side: innings.side, player: batter.player, figure: `${batter.runs}${batter.status === 'OUT' ? '' : '*'}`, detail: `(${batter.balls})` },
     bowler && { key: `${innings.side}-bowl`, side: otherSide(innings.side), player: bowler.player, figure: `${bowler.wickets}-${bowler.runs}`, detail: `(${bowler.oversText})` },
   ]).filter(Boolean);
 
   return (
-    <Card aria-label="Standouts" className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:px-3 max-sm:py-2">
+    <Card aria-label="Standouts" className={`flex min-h-0 min-w-0 flex-col max-sm:px-3 max-sm:py-2 ${className}`}>
       <h2 className="shrink-0 border-b-2 border-primary-100 pb-1.5 text-sm font-bold text-primary-700">Standouts</h2>
       {rows.length === 0 && <p className="py-3 text-zinc-600">No runs or wickets yet</p>}
       <PagedList
@@ -340,25 +338,16 @@ const SMALL_VIEWS = [
   { key: 'overs', label: 'Overs' },
 ];
 
-// The match once play has started. Large screens show the whole innings at once, under the banner.
-// Small screens show one part at a time, so each gets the full height.
-export function Scorecard({ match, path, banner }) {
-  const { data, error } = useResource(`${path}/events`);
-  const parts = useMemo(() => (data ? buildScorecard(match, data.log) : null), [match, data]);
-  const [chosen, setChosen] = useState(null);
-  const [view, setView] = useState('match');
-  const [side, setSide] = useState('bowling');
-  const isLarge = useMediaQuery('(min-width: 80rem), (min-width: 40rem) and (min-height: 60rem)');
-  const isTall = useMediaQuery('(min-height: 50rem)');
+// Room for a whole innings at once.
+export const useIsLarge = () => useMediaQuery('(min-width: 80rem), (min-width: 40rem) and (min-height: 60rem)');
 
-  if (!parts) {
-    return (
-      <>
-        {banner}
-        {error ? <FormError>{error.message}</FormError> : <Loading />}
-      </>
-    );
-  }
+// The figures of one innings, with a switch between them. view: batting, bowling or overs, for small screens.
+// Large screens show all three.
+export function InningsCards({ match, parts, view }) {
+  const [chosen, setChosen] = useState(null);
+  const [side, setSide] = useState('bowling');
+  const isLarge = useIsLarge();
+  const isTall = useMediaQuery('(min-height: 50rem)');
 
   const { part, index } = chosen && parts[chosen.part] ? chosen : openingChoice(match, parts);
   const innings = parts[part][index];
@@ -375,15 +364,34 @@ export function Scorecard({ match, path, banner }) {
       <Tabs label="Bowling or overs" tone="card" items={SMALL_VIEWS.slice(2)} value={side} onChange={setSide} />
     );
     return (
+      <div className="grid min-h-0 flex-1 gap-4 max-xl:grid-rows-[5fr_3fr] xl:grid-cols-[1.6fr_1fr] short:gap-2.5">
+        <BattingCard {...battingProps} header={header} />
+        <div className="flex min-h-0 min-w-0 gap-4 xl:flex-col">
+          {(isTall || side === 'bowling') && <BowlingCard {...bowlingProps} header={switcher} className="flex-1" />}
+          {(isTall || side === 'overs') && <OversCard {...bowlingProps} header={switcher} className="flex-1" />}
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'batting') return <BattingCard {...battingProps} header={header} className="flex-1" />;
+  if (view === 'bowling') return <BowlingCard {...bowlingProps} switcher={<InningsSwitch {...switchProps} byBowling />} className="flex-1" />;
+  return <OversCard {...battingProps} switcher={header} className="flex-1" />;
+}
+
+// The match once play has started. Large screens show the whole innings at once, under the banner.
+// Small screens show one part at a time, so each gets the full height.
+export function Scorecard({ match, path, banner }) {
+  const { data, error } = useResource(`${path}/events`);
+  const parts = useMemo(() => (data ? buildScorecard(match, data.log) : null), [match, data]);
+  const [view, setView] = useState('match');
+  const isLarge = useIsLarge();
+
+  if (!parts || isLarge) {
+    return (
       <>
         {banner}
-        <div className="grid min-h-0 flex-1 gap-4 max-xl:grid-rows-[5fr_3fr] xl:grid-cols-[1.6fr_1fr] short:gap-2.5">
-          <BattingCard {...battingProps} header={header} />
-          <div className="flex min-h-0 min-w-0 gap-4 xl:flex-col">
-            {(isTall || side === 'bowling') && <BowlingCard {...bowlingProps} header={switcher} className="flex-1" />}
-            {(isTall || side === 'overs') && <OversCard {...bowlingProps} header={switcher} className="flex-1" />}
-          </div>
-        </div>
+        {parts ? <InningsCards match={match} parts={parts} /> : error ? <FormError>{error.message}</FormError> : <Loading />}
       </>
     );
   }
@@ -391,15 +399,14 @@ export function Scorecard({ match, path, banner }) {
   return (
     <>
       <Tabs label="Scorecard" tone="surface" items={SMALL_VIEWS} value={view} onChange={setView} />
-      {view === 'match' && (
+      {view === 'match' ? (
         <>
           {banner}
           <StandoutsCard match={match} parts={parts} />
         </>
+      ) : (
+        <InningsCards match={match} parts={parts} view={view} />
       )}
-      {view === 'batting' && <BattingCard {...battingProps} header={header} className="flex-1" />}
-      {view === 'bowling' && <BowlingCard {...bowlingProps} switcher={<InningsSwitch {...switchProps} byBowling />} className="flex-1" />}
-      {view === 'overs' && <OversCard {...battingProps} switcher={header} className="flex-1" />}
     </>
   );
 }

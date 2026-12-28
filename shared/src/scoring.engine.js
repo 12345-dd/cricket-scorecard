@@ -354,7 +354,7 @@ function delivery(state, event) {
   over.runs += total;
   over.conceded += conceded;
   if (wicket) over.wickets += 1;
-  over.balls.push({
+  const ball = {
     id: event.id ?? null,
     kind,
     runs,
@@ -366,7 +366,8 @@ function delivery(state, event) {
     freeHit: state.freeHit,
     strikerId: state.strikerId,
     bowlerId: state.bowlerId,
-  });
+  };
+  over.balls.push(ball);
 
   if (countsInOver) {
     state.legalBalls += 1;
@@ -381,6 +382,14 @@ function delivery(state, event) {
   if (wicket) takeWicket(state, wicket, state.bowlerId);
   // Wall runs are awarded, not run, so they do not change the strike.
   else if (runs % 2 === 1) swapStrike(state);
+
+  // How the innings stood after this ball.
+  Object.assign(ball, {
+    playerOutId: wicket ? state.fallOfWickets.at(-1).playerId : null,
+    totalAfter: state.runs,
+    wicketsAfter: state.wickets,
+    legalBallsAfter: state.legalBalls,
+  });
 
   if (over.legalBalls === rules.ballsPerOver) {
     over.complete = true;

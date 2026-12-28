@@ -19,6 +19,8 @@ import { NotFoundPage } from './NotFoundPage.jsx';
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/dashboard" replace /> },
   { path: '/status', element: <StatusPage /> },
+  // Loaded only when opened, as it brings the charts with it.
+  { path: '/live/:matchId', lazy: async () => ({ Component: (await import('../features/live/LivePage.jsx')).LivePage }), HydrateFallback: () => null },
   {
     element: <SessionLoaded />,
     children: [

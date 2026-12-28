@@ -1,11 +1,10 @@
-import { Coins, Pencil, SquarePen, Trash2 } from 'lucide-react';
+import { Coins, Pencil, Share2, SquarePen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { FINAL_STAGE, MATCH_STATUS, stageLabel, TOSS_DECISION } from '@cricket/shared';
+import { FINAL_STAGE, MATCH_STATUS, stageLabel } from '@cricket/shared';
 import { Button, buttonClass, IconButton } from '../../components/Button.jsx';
 import { Page } from '../../components/Page.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
-import { Tabs } from '../../components/Tabs.jsx';
 import { request } from '../../lib/api.js';
 import { useAction } from '../../lib/useAction.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
@@ -13,18 +12,13 @@ import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { MatchBanner } from './MatchBanner.jsx';
 import { EditMatchDialog } from './MatchDialogs.jsx';
-import { resultText } from './score.js';
+import { resultText, tossSummary } from './score.js';
 import { Scorecard } from './Scorecard.jsx';
-import { SideCard } from './SideCard.jsx';
+import { ShareDialog } from './ShareDialog.jsx';
+import { Sides } from './Sides.jsx';
 import { TossForm } from './TossForm.jsx';
 
 const { SCHEDULED, TOSS, LIVE } = MATCH_STATUS;
-
-function tossSummary({ toss, home, away }) {
-  if (!toss) return 'Toss not done yet';
-  const winner = toss.winner === 'home' ? home : away;
-  return `${winner.shortName} won the toss and chose to ${toss.decision === TOSS_DECISION.BAT ? 'bat' : 'bowl'}`;
-}
 
 function headline(match) {
   if (match.result) return resultText(match.result, match);
@@ -36,32 +30,6 @@ function subline(match) {
   if (match.stage === FINAL_STAGE && match.result?.winner) return `Champions of ${match.tournament.name}`;
   if (match.result) return tossSummary(match);
   return match.scorer ? `Scorer: ${match.scorer.name}` : 'No scorer yet';
-}
-
-// The players of both teams, until play starts. Large screens show both. Small screens use tabs.
-function Sides({ match }) {
-  const [side, setSide] = useState('home');
-  const shownOn = (key) => (side === key ? 'flex' : 'hidden lg:flex');
-
-  return (
-    <>
-      <Tabs
-        label="Team"
-        tone="surface"
-        items={[
-          { key: 'home', label: match.home.shortName },
-          { key: 'away', label: match.away.shortName },
-        ]}
-        value={side}
-        onChange={setSide}
-        className="lg:hidden"
-      />
-      <div className="flex min-h-0 flex-1 gap-4">
-        <SideCard match={match} side="home" className={shownOn('home')} />
-        <SideCard match={match} side="away" className={shownOn('away')} />
-      </div>
-    </>
-  );
 }
 
 export function MatchPage() {
@@ -114,20 +82,19 @@ export function MatchPage() {
         headline={headline(match)}
         subline={subline(match)}
         aside={
-          match.isOrganizer && (
-            <div className="flex gap-2">
-              <IconButton icon={Pencil} label="Change day, time or scorer" disabled={openEdit.busy} onClick={() => openEdit.run()} />
-              {match.status === SCHEDULED && !match.stage && (
-                <IconButton
-                  icon={Trash2}
-                  label="Delete match"
-                  variant="danger"
-                  disabled={remove.busy}
-                  onClick={() => window.confirm('Delete this match from the fixtures?') && remove.run()}
-                />
-              )}
-            </div>
-          )
+          <div className="flex gap-2">
+            <IconButton icon={Share2} label="Share the live score" onClick={() => setMode('share')} />
+            {match.isOrganizer && <IconButton icon={Pencil} label="Change day, time or scorer" disabled={openEdit.busy} onClick={() => openEdit.run()} />}
+            {match.isOrganizer && match.status === SCHEDULED && !match.stage && (
+              <IconButton
+                icon={Trash2}
+                label="Delete match"
+                variant="danger"
+                disabled={remove.busy}
+                onClick={() => window.confirm('Delete this match from the fixtures?') && remove.run()}
+              />
+            )}
+          </div>
         }
         action={
           match.canScore && (
@@ -167,6 +134,7 @@ export function MatchPage() {
           <Sides match={match} />
         </>
       )}
+      {mode === 'share' && <ShareDialog match={match} onClose={() => setMode(null)} />}
       {mode === 'edit' && (
         <EditMatchDialog match={match} path={path} scorers={scorers} onSaved={reload} onClose={() => setMode(null)} />
       )}

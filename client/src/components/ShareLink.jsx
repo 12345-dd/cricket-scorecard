@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button, buttonClass, IconButton } from './Button.jsx';
 
 // A link to send to people. message: the words that go before it on WhatsApp.
+// onReset: makes a new link, for links that can be replaced.
 export function ShareLink({ path, message, busy, onReset }) {
   const [copied, setCopied] = useState('');
   const link = `${window.location.origin}${path}`;
@@ -37,12 +38,14 @@ export function ShareLink({ path, message, busy, onReset }) {
         >
           WhatsApp
         </a>
-        <IconButton
-          icon={RefreshCw}
-          label="Make a new link"
-          disabled={busy}
-          onClick={() => window.confirm('Make a new link? The old link will stop working.') && onReset()}
-        />
+        {onReset && (
+          <IconButton
+            icon={RefreshCw}
+            label="Make a new link"
+            disabled={busy}
+            onClick={() => window.confirm('Make a new link? The old link will stop working.') && onReset()}
+          />
+        )}
       </div>
     </div>
   );

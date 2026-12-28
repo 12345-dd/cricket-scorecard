@@ -1,3 +1,4 @@
+import { TOSS_DECISION } from '@cricket/shared';
 import { plural } from '../../lib/format.js';
 
 export const scoreText = ({ runs, wickets }) => `${runs}/${wickets}`;
@@ -6,6 +7,12 @@ export const otherSide = (side) => (side === 'home' ? 'away' : 'home');
 
 // The side's latest super over, or undefined.
 export const superOverOf = (match, side) => match.score.findLast((innings) => innings.side === side && innings.superOver);
+
+export function tossSummary({ toss, home, away }) {
+  if (!toss) return 'Toss not done yet';
+  const winner = toss.winner === 'home' ? home : away;
+  return `${winner.shortName} won the toss and chose to ${toss.decision === TOSS_DECISION.BAT ? 'bat' : 'bowl'}`;
+}
 
 // Every innings on one line, such as "PP 45/2 (3.2), DD 45/0 (6.0), super over: DD 12/0 (1.0), PP 9/1 (1.0)".
 export const scoreLine = (match) =>

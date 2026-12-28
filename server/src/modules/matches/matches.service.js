@@ -5,7 +5,7 @@ import {
 } from '@cricket/shared';
 import { AppError } from '../../utils/app-error.js';
 import { isDuplicate } from '../../utils/is-duplicate.js';
-import { deleteLogs } from '../scoring/scoring.service.js';
+import { deleteLogs, getScoring } from '../scoring/scoring.service.js';
 import { Player } from '../teams/player.model.js';
 import { Team } from '../teams/team.model.js';
 import { presentPlayer } from '../teams/teams.service.js';
@@ -38,6 +38,8 @@ const presentMatch = (match, { userId, isOrganizer }) => ({
   score: match.score,
   result: match.result,
 });
+
+const presentSide = (picks) => picks.map(({ playerId, name, role, isCaptain }) => ({ id: playerId.toString(), name, role, isCaptain }));
 
 // Matches with no day come last, and matches with no time come last on their day.
 const orderOf = ({ playsOn, startsAt }) => `${playsOn ?? '9999'} ${startsAt ?? '99'}`;
@@ -91,6 +93,26 @@ export async function listMyMatches(userId) {
   return { upcoming: upcoming.map(present), results: results.map(present) };
 }
 
+// What anyone with the link may see. Leaves out the scorer, and squads until the sides are picked.
+export async function getPublicMatch(matchId) {
+  const match = mongoose.isValidObjectId(matchId) && (await withNames(Match.findById(matchId)));
+  const tournament = match && (await Tournament.findById(match.tournamentId));
+  if (!tournament) throw new AppError(404, 'NOT_FOUND', 'This match isn’t here. Ask for the link again');
+
+  const { scorer, canScore, ...details } = presentMatch(match, {});
+  const { log, ...summary } = await getScoring(match);
+  return {
+    match: {
+      ...details,
+      ...summary,
+      tournament: { name: tournament.name, venue: tournament.venue },
+      rules: match.rules ?? tournament.rules,
+      sides: { home: presentSide(match.home), away: presentSide(match.away) },
+    },
+    log,
+  };
+}
+
 export async function getMatch(tournamentId, matchId, userId) {
   const { tournament, isOrganizer } = await openTournament(tournamentId, userId);
   const match =
@@ -100,8 +122,6 @@ export async function getMatch(tournamentId, matchId, userId) {
   const players = await Player.find({ teamId: { $in: [match.homeId._id, match.awayId._id] } }).sort({ _id: 1 });
   const squadOf = (team) =>
     players.filter(({ teamId }) => teamId.equals(team._id)).map(presentPlayer);
-  const sideOf = (picks) =>
-    picks.map(({ playerId, name, role, isCaptain }) => ({ id: playerId.toString(), name, role, isCaptain }));
 
   return {
     ...presentMatch(match, { userId, isOrganizer }),
@@ -109,7 +129,7 @@ export async function getMatch(tournamentId, matchId, userId) {
     tournament: { id: tournament.id, name: tournament.name, venue: tournament.venue },
     rules: match.rules ?? tournament.rules,
     squads: { home: squadOf(match.homeId), away: squadOf(match.awayId) },
-    sides: { home: sideOf(match.home), away: sideOf(match.away) },
+    sides: { home: presentSide(match.home), away: presentSide(match.away) },
   };
 }
 

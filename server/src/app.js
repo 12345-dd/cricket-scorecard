@@ -9,6 +9,7 @@ import { createTokens } from './modules/auth/tokens.js';
 import { createRegistrationsRouter } from './modules/teams/registrations.routes.js';
 import { createTeamsRouter } from './modules/teams/teams.routes.js';
 import { createMatchesRouter, createMyMatchesRouter } from './modules/matches/matches.routes.js';
+import { createLiveRouter } from './modules/matches/live.routes.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createScorerInvitesRouter } from './modules/tournaments/scorer-invites.routes.js';
 import { createStandingsRouter } from './modules/standings/standings.routes.js';
@@ -26,6 +27,7 @@ export function createApp({ env, getDatabaseState, googleKeys, publish = () => {
   app.use('/api/health', createHealthRouter({ getDatabaseState }));
 
   app.use('/api', requireDatabase(getDatabaseState));
+  app.use('/api/live', createLiveRouter());
   app.use(
     '/api/auth',
     createAuthRouter({
