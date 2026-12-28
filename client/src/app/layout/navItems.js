@@ -1,4 +1,4 @@
-import { CircleUserRound, LayoutDashboard, Plus, Trophy } from 'lucide-react';
+import { ChartNoAxesColumn, CircleUserRound, LayoutDashboard, Plus, Trophy } from 'lucide-react';
 
 // The bottom bar shows every item, using `short` when the label is too long for a phone.
 export const NAV_SECTIONS = [
@@ -10,7 +10,13 @@ export const NAV_SECTIONS = [
       { label: 'New tournament', short: 'New', icon: Plus, to: '/tournaments/new' },
     ],
   },
-  { title: 'You', items: [{ label: 'Account', icon: CircleUserRound, to: '/account' }] },
+  {
+    title: 'You',
+    items: [
+      { label: 'My cricket', icon: ChartNoAxesColumn, to: '/career' },
+      { label: 'Account', icon: CircleUserRound, to: '/account' },
+    ],
+  },
 ];
 
 export const isItemActive = (item, path) => item.isActive?.(path) ?? path === item.to;

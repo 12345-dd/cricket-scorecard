@@ -7,6 +7,7 @@ export * from './match.decided.js';
 export * from './match.result.js';
 export * from './match.state.js';
 export * from './nrr.js';
+export * from './player.stats.js';
 export * from './roles.js';
 export * from './rules.describe.js';
 export * from './rules.presets.js';

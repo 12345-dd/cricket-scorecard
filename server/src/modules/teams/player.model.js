@@ -14,10 +14,13 @@ const playerSchema = new mongoose.Schema(
     // One player in each team leads it on the field. Team.captainId is the account that entered the team.
     isCaptain: { type: Boolean, default: false },
     userId: { type: ObjectId, ref: 'User', index: true },
+    // In the private link that links this place to an account. Gone once it is used.
+    linkToken: { type: String },
   },
   { timestamps: true },
 );
 
 playerSchema.index({ teamId: 1, nameKey: 1 }, { unique: true });
+playerSchema.index({ linkToken: 1 }, { unique: true, partialFilterExpression: { linkToken: { $exists: true } } });
 
 export const Player = mongoose.model('Player', playerSchema);

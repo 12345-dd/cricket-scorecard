@@ -4,7 +4,9 @@ import { RequireUser, RequireVisitor, SessionLoaded } from '../features/auth/gua
 import { LoginPage } from '../features/auth/LoginPage.jsx';
 import { SignupPage } from '../features/auth/SignupPage.jsx';
 import { DashboardPage } from '../features/dashboard/DashboardPage.jsx';
+import { CareerPage } from '../features/stats/CareerPage.jsx';
 import { StatusPage } from '../features/status/StatusPage.jsx';
+import { PlayerInvitePage } from '../features/stats/PlayerInvitePage.jsx';
 import { JoinPage } from '../features/teams/JoinPage.jsx';
 import { MatchPage } from '../features/matches/MatchPage.jsx';
 import { ScorerInvitePage } from '../features/matches/ScorerInvitePage.jsx';
@@ -25,6 +27,7 @@ export const router = createBrowserRouter([
     element: <SessionLoaded />,
     children: [
       { path: '/join/:token', element: <JoinPage /> },
+      { path: '/player/:token', element: <PlayerInvitePage /> },
       { path: '/score/:token', element: <ScorerInvitePage /> },
     ],
   },
@@ -42,6 +45,7 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: '/dashboard', element: <DashboardPage /> },
+          { path: '/career', element: <CareerPage /> },
           { path: '/account', element: <AccountPage /> },
           { path: '/tournaments', element: <TournamentListPage /> },
           { path: '/tournaments/new', element: <NewTournamentPage /> },

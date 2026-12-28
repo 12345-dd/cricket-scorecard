@@ -9,6 +9,7 @@ import { Tabs } from '../../components/Tabs.jsx';
 import { placeAndDate } from '../../lib/format.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useResource } from '../../lib/useResource.js';
+import { StatsTab } from '../stats/StatsTab.jsx';
 import { TeamsTab } from '../teams/TeamsTab.jsx';
 import { FixturesTab } from '../matches/FixturesTab.jsx';
 import { InviteTab } from './InviteTab.jsx';
@@ -34,6 +35,7 @@ export function TournamentPage() {
   const tabs = [
     { key: 'fixtures', label: 'Fixtures', count: matchCount },
     { key: 'table', label: tournament.format.type === FORMAT.KNOCKOUT ? 'Bracket' : 'Table' },
+    { key: 'stats', label: 'Stats' },
     { key: 'teams', label: 'Teams', count: teams.length },
     isOrganizer && { key: 'invite', label: 'Invite' },
     { key: 'rules', label: 'Rules' },
@@ -41,6 +43,7 @@ export function TournamentPage() {
   const tab = tabs.find(({ key }) => key === params.get('tab'))?.key ?? (matchCount > 0 ? 'fixtures' : 'teams');
   // One team fills a small screen, and has its own back button.
   const teamOpen = tab === 'teams' && teams.some((team) => team.id === params.get('team'));
+  const isInside = teamOpen || (tab === 'stats' && Boolean(params.get('board') ?? params.get('player')));
 
   return (
     <Page title="Tournament" hasHero back={back}>
@@ -65,7 +68,7 @@ export function TournamentPage() {
           )
         }
       >
-        <Tabs label="Tournament sections" items={tabs} value={tab} onChange={(key) => setParams({ tab: key }, { replace: true })} className={teamOpen ? 'short:max-xl:hidden' : ''} />
+        <Tabs label="Tournament sections" items={tabs} value={tab} onChange={(key) => setParams({ tab: key }, { replace: true })} className={isInside ? 'short:max-xl:hidden' : ''} />
       </Hero>
       {error && <LoadError error={error} onRetry={reload} />}
       {tab === 'teams' && (
@@ -80,6 +83,7 @@ export function TournamentPage() {
       )}
       {tab === 'fixtures' && <FixturesTab tournament={tournament} teams={teams} champion={champion} isOrganizer={isOrganizer} onChanged={reload} />}
       {tab === 'table' && <TableTab tournament={tournament} />}
+      {tab === 'stats' && <StatsTab tournament={tournament} params={params} onOpen={(open) => setParams({ tab: 'stats', ...open })} />}
       {tab === 'invite' && <InviteTab data={data} onChanged={reload} />}
       {tab === 'rules' && (
         <RulesBoard tournament={tournament} teamCount={teams.filter(({ status }) => status === TEAM_STATUS.APPROVED).length} />

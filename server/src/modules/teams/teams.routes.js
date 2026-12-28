@@ -7,6 +7,7 @@ import { requireTournamentRole } from '../../middleware/require-tournament-role.
 import { validateBody } from '../../middleware/validate-body.js';
 import { AppError } from '../../utils/app-error.js';
 import { Membership } from '../tournaments/membership.model.js';
+import { getPlayerLink, unlinkPlayer } from './player-links.service.js';
 import { Team } from './team.model.js';
 import {
   addPlayers, addTeam, removePlayer, removeTeam, setTeamStatus, updatePlayer, updateTeam,
@@ -24,6 +25,11 @@ async function loadManagedTeam(req, res, next) {
       (await Membership.exists({ tournamentId, userId: req.userId, role: ROLE.ORGANIZER })));
   if (!allowed) throw new AppError(403, 'FORBIDDEN', 'You do not have access to this team');
   req.team = team;
+  next();
+}
+
+function checkPlayerId(req, res, next) {
+  if (!mongoose.isValidObjectId(req.params.playerId)) throw new AppError(404, 'NOT_FOUND', 'This player is no longer in the squad');
   next();
 }
 
@@ -61,15 +67,23 @@ export function createTeamsRouter() {
     res.status(204).end();
   });
 
-  router.put('/:teamId/players/:playerId', loadManagedTeam, validateBody(playerDetailsSchema), async (req, res) => {
-    const { playerId } = req.params;
-    if (!mongoose.isValidObjectId(playerId)) throw new AppError(404, 'NOT_FOUND', 'This player is no longer in the squad');
-    await updatePlayer(req.team, playerId, req.body);
+  router.put('/:teamId/players/:playerId', loadManagedTeam, checkPlayerId, validateBody(playerDetailsSchema), async (req, res) => {
+    await updatePlayer(req.team, req.params.playerId, req.body);
     res.status(204).end();
   });
 
   router.delete('/:teamId/players/:playerId', loadManagedTeam, async (req, res) => {
     if (mongoose.isValidObjectId(req.params.playerId)) await removePlayer(req.team, req.params.playerId);
+    res.status(204).end();
+  });
+
+  // The private link for a player to claim their own name. Asking again gives the same one.
+  router.post('/:teamId/players/:playerId/link', loadManagedTeam, checkPlayerId, async (req, res) => {
+    res.json(await getPlayerLink(req.team, req.params.playerId));
+  });
+
+  router.delete('/:teamId/players/:playerId/link', loadManagedTeam, checkPlayerId, async (req, res) => {
+    await unlinkPlayer(req.team, req.params.playerId);
     res.status(204).end();
   });
 

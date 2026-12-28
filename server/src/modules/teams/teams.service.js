@@ -33,17 +33,20 @@ export async function listTeams(tournamentId, { userId, isOrganizer }) {
     .populate('captainId', 'name');
   const players = await Player.find({ teamId: { $in: teams.map((team) => team._id) } }).sort({ _id: 1 });
 
-  return teams.map((team) => ({
-    id: team.id,
-    name: team.name,
-    shortName: team.shortName,
-    status: team.status,
-    captainName: team.captainId?.name ?? null,
-    canEdit: isOrganizer || team.captainId?.id === userId,
-    players: players
-      .filter((player) => player.teamId.equals(team._id))
-      .map(presentPlayer),
-  }));
+  return teams.map((team) => {
+    const canEdit = isOrganizer || team.captainId?.id === userId;
+    return {
+      id: team.id,
+      name: team.name,
+      shortName: team.shortName,
+      status: team.status,
+      captainName: team.captainId?.name ?? null,
+      canEdit,
+      players: players
+        .filter((player) => player.teamId.equals(team._id))
+        .map((player) => ({ ...presentPlayer(player), ...(canEdit && { isLinked: Boolean(player.userId) }) })),
+    };
+  });
 }
 
 async function createTeam({ players, ...team }) {
@@ -129,10 +132,22 @@ async function requireNoFixtures(team) {
   }
 }
 
-// The captain's role follows the team's approval.
+// Everyone in the squad who has linked their name to an account. A captain has their own role.
+async function linkedPlayers({ _id, tournamentId, captainId }) {
+  const userIds = await Player.distinct('userId', { teamId: _id, userId: { $ne: null } });
+  return userIds.filter((userId) => !captainId?.equals(userId)).map((userId) => ({ tournamentId, userId, role: ROLE.PLAYER }));
+}
+
+async function setPlayerRoles(team, areIn) {
+  const roles = await linkedPlayers(team);
+  await Promise.all(roles.map((role) => (areIn ? Membership.updateOne(role, role, { upsert: true }) : Membership.deleteOne(role))));
+}
+
+// The captain's and players' roles follow the team's approval.
 export async function setTeamStatus(team, status) {
   if (status !== TEAM_STATUS.APPROVED) await requireNoFixtures(team);
   await Team.updateOne({ _id: team._id }, { status });
+  await setPlayerRoles(team, status === TEAM_STATUS.APPROVED);
   if (!team.captainId) return;
   const role = { tournamentId: team.tournamentId, userId: team.captainId, role: ROLE.CAPTAIN };
   if (status === TEAM_STATUS.APPROVED) await Membership.updateOne(role, role, { upsert: true });
@@ -145,6 +160,7 @@ export async function removeTeam(team) {
     const { tournamentId, captainId } = team;
     await Membership.deleteOne({ tournamentId, userId: captainId, role: ROLE.CAPTAIN });
   }
+  await setPlayerRoles(team, false);
   await Player.deleteMany({ teamId: team._id });
   await Team.deleteOne({ _id: team._id });
 }
@@ -178,5 +194,6 @@ export async function removePlayer(team, playerId) {
   if (await Match.exists({ tournamentId, $or: [{ 'home.playerId': playerId }, { 'away.playerId': playerId }] })) {
     throw new AppError(409, 'IN_MATCH', 'This player is in the side for a match, so they stay in the squad');
   }
-  await Player.deleteOne({ _id: playerId, teamId: team._id });
+  const player = await Player.findOneAndDelete({ _id: playerId, teamId: team._id });
+  if (player?.userId) await Membership.deleteOne({ tournamentId, userId: player.userId, role: ROLE.PLAYER });
 }

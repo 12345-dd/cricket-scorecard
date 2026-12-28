@@ -143,7 +143,7 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
         />
       </div>
       {edited && (
-        <PlayerDialog key={edited.id} player={edited} path={path} onSaved={onChanged} onNext={afterEdited && (() => setEditing(afterEdited.id))} onClose={() => setEditing(null)} />
+        <PlayerDialog key={edited.id} player={edited} path={path} canLink={team.status === TEAM_STATUS.APPROVED} onSaved={onChanged} onNext={afterEdited && (() => setEditing(afterEdited.id))} onClose={() => setEditing(null)} />
       )}
       {dialog === 'players' && <AddPlayersDialog {...dialogProps} />}
       {dialog === 'rename' && <RenameTeamDialog {...dialogProps} />}

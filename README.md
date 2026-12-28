@@ -35,6 +35,12 @@ The app itself opens offline only when built and served over HTTPS (or on localh
 
 Every match has a public page at `/live/<match id>`. Anyone with the link can follow it without an account: score, ball by ball, scorecard, charts and a CSV download. It shows player names, but no accounts, emails or scorers. Share it with the share button on the match.
 
+## Player stats
+
+The Stats tab of a tournament ranks its players from finished matches, and its members can see it. Super overs don't count.
+
+To have matches count in a player's own career, a captain or organizer opens the player in Teams and sends them their stats link. It works once. The player signs in, claims their name, and finds every tournament they have claimed under My cricket, which only they can see.
+
 ## Workspaces
 
 - `shared`: code used by both client and server
