@@ -1,4 +1,5 @@
 import { plural } from '../../lib/format.js';
+import { resultText } from '../matches/score.js';
 
 const CATCHING_UP = 3;
 const MILESTONE = 50;
@@ -25,11 +26,11 @@ function newIn(innings, before, rules) {
     const runs = before?.batting.find(({ playerId }) => playerId === row.playerId)?.runs ?? 0;
     const reached = Math.floor(row.runs / MILESTONE) * MILESTONE;
     if (reached === 0 || runs >= reached) return [];
-    return [{ key: `mark-${row.playerId}-${reached}`, type: 'milestone', title: WORDS[reached] ?? String(reached), ...about(row.playerId), detail: tally(row) }];
+    return [{ key: `mark-${row.playerId}-${reached}`, type: 'milestone', title: WORDS[reached] ?? String(reached), ...about(row.playerId), countTo: row.runs, detail: `off ${plural(row.balls, 'ball')}` }];
   });
   const wickets = innings.fallOfWickets.slice(before?.fallOfWickets.length ?? 0).map(({ playerId, wicket }) => {
     const row = rowOf(playerId);
-    return { key: `out-${playerId}-${wicket}`, type: 'wicket', title: 'Out', ...about(playerId), detail: `${row.runs} (${row.balls}), ${row.howOut}` };
+    return { key: `out-${playerId}-${wicket}`, type: 'wicket', title: 'Out', how: row.dismissal.kind, ...about(playerId), detail: `${row.runs} (${row.balls}), ${row.howOut}` };
   });
   return [...hits, ...milestones, ...wickets];
 }
@@ -45,4 +46,12 @@ export function momentsBetween(before, after, rules) {
   // After a lost connection, old news is not celebrated.
   if (balls.length - oldBalls.length > CATCHING_UP) return [];
   return now.flatMap((innings, index) => newIn(innings, old[index], rules));
+}
+
+// The celebration when a match has just been won, or an empty list. before: its result until now.
+export function winBetween(before, match) {
+  const winner = match.result?.winner;
+  if (before || !winner) return [];
+  const { name } = match[winner];
+  return [{ key: 'win', type: 'win', title: 'Winners', side: winner, name, detail: resultText(match.result, match).replace(`${name} `, '') }];
 }

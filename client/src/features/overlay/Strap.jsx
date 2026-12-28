@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { stageLabel } from '@cricket/shared';
 import { BigScore } from '../../components/BigScore.jsx';
 import { Crest } from '../../components/Crest.jsx';
@@ -48,6 +49,18 @@ function pillText(innings) {
   return innings.runRate === null ? null : `Run rate ${innings.runRate.toFixed(2)}`;
 }
 
+// The runs from each ball fly up off the score.
+function RunsUp({ runs }) {
+  const [last, setLast] = useState({ runs, gain: 0 });
+  if (last.runs !== runs) setLast({ runs, gain: runs - last.runs });
+  if (last.gain <= 0) return null;
+  return (
+    <b key={runs} aria-hidden="true" className="runs-up absolute bottom-[190px] left-1/2 text-[84px] leading-none font-extrabold text-highlight-400 tabular-nums [text-shadow:0_4px_18px_black]">
+      +{last.gain}
+    </b>
+  );
+}
+
 // While a match is being played.
 function LiveStrap({ match, innings }) {
   const { side, limits, ballsPerOver, legalBalls, oversText, overs, freeHit } = innings;
@@ -60,6 +73,7 @@ function LiveStrap({ match, innings }) {
   const figures = innings.bowling.find(({ playerId }) => playerId === bowlerId);
   const balls = isNewOver ? [] : (over?.balls ?? []);
   const pill = pillText(innings);
+  const isTense = innings.target !== null && !innings.endReason && innings.ballsRemaining <= ballsPerOver;
   return (
     <>
       <div className={`${WING} strap-left left-0 rounded-l-full`}>
@@ -90,6 +104,7 @@ function LiveStrap({ match, innings }) {
       </div>
       <TeamCrest match={match} side={side} className="strap-left left-4" />
       <TeamCrest match={match} side={otherSide(side)} className="strap-right right-4" />
+      <RunsUp runs={innings.runs} />
       <Dome share={Math.min(1, legalBalls / (limits.oversPerInnings * ballsPerOver))}>
         <p className="text-[24px] leading-none font-bold text-zinc-200 tabular-nums">
           <b className="font-extrabold text-highlight-400">{match[side].shortName}</b> {innings.superOver ? 'super over, ' : ''}
@@ -99,7 +114,7 @@ function LiveStrap({ match, innings }) {
           <BigScore runs={innings.runs} wickets={innings.wickets} size="md" />
         </div>
       </Dome>
-      {pill && <p className={`${PILL} ${innings.target !== null ? 'bg-highlight-400 text-ink-950' : 'bg-white text-ink-950'}`}>{pill}</p>}
+      {pill && <p className={`${PILL} ${innings.target !== null ? 'bg-highlight-400 text-ink-950' : 'bg-white text-ink-950'} ${isTense ? 'pill-tense' : ''}`}>{pill}</p>}
     </>
   );
 }

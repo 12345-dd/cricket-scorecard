@@ -1,7 +1,7 @@
 import { EVENT, REVISION } from '@cricket/shared';
 import { expect, it } from 'vitest';
 import { buildScorecard } from '../src/features/matches/scorecard.js';
-import { momentsBetween } from '../src/features/overlay/moments.js';
+import { momentsBetween, winBetween } from '../src/features/overlay/moments.js';
 
 const side = (letter) => [1, 2, 3].map((number) => ({ id: `${letter}${number}`, name: `${letter}${number}` }));
 const rules = {
@@ -19,7 +19,7 @@ const titles = (...args) => moments(...args).map(({ title }) => title);
 it('celebrates fours, sixes and wickets, once', () => {
   expect(moments([], [ball(4, { boundary: true })])).toMatchObject([{ type: 'four', side: 'home', name: 'h1', detail: '4 off 1 ball' }]);
   expect(titles([six], [six])).toEqual(['Six']);
-  expect(moments([six], [ball(0, { wicket: { kind: 'BOWLED' } })])).toMatchObject([{ type: 'wicket', name: 'h1', detail: '6 (2), b w1' }]);
+  expect(moments([six], [ball(0, { wicket: { kind: 'BOWLED' } })])).toMatchObject([{ type: 'wicket', how: 'BOWLED', name: 'h1', detail: '6 (2), b w1' }]);
   expect(titles([six], [{ type: EVENT.STRIKE_SWAPPED }])).toEqual([]);
 });
 
@@ -35,7 +35,7 @@ it('includes a wicket that falls without a ball', () => {
 
 it('adds a fifty after the shot that brought it up', () => {
   const nearly = [six, six, six, six, six, six, { type: EVENT.BOWLER_CHANGED, playerId: 'w2' }, { type: EVENT.STRIKE_SWAPPED }, six, six];
-  expect(moments(nearly, [six])).toMatchObject([{ title: 'Six' }, { type: 'milestone', title: 'Fifty', name: 'h1', detail: '54 off 9 balls' }]);
+  expect(moments(nearly, [six])).toMatchObject([{ title: 'Six' }, { type: 'milestone', title: 'Fifty', name: 'h1', countTo: 54, detail: 'off 9 balls' }]);
 });
 
 it('stops when something is undone or corrected, and skips old news', () => {
@@ -45,4 +45,13 @@ it('stops when something is undone or corrected, and skips old news', () => {
   expect(moments([ball(), six], [fix])).toBeNull();
   expect(titles([], [six, six, six, six])).toEqual([]);
   expect(momentsBetween(null, null, rules)).toEqual([]);
+});
+
+it('celebrates a win once, and never a match without a winner', () => {
+  const teams = { home: { name: 'Tigers', shortName: 'T' }, away: { name: 'Owls', shortName: 'O' } };
+  const won = { ...teams, result: { winner: 'away', by: 'WICKETS', margin: 3 } };
+  expect(winBetween(null, won)).toMatchObject([{ type: 'win', side: 'away', name: 'Owls' }]);
+  expect(winBetween(won.result, won)).toEqual([]);
+  expect(winBetween(null, { ...teams, result: null })).toEqual([]);
+  expect(winBetween(null, { ...teams, result: { winner: null } })).toEqual([]);
 });
