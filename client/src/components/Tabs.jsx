@@ -1,6 +1,8 @@
 const TONES = {
   // On the scoreboard panel at the top of a page.
   panel: { bar: 'bg-white/12', active: 'bg-white text-ink-950', idle: 'text-white hover:bg-white/15', count: 'text-highlight-400' },
+  // On the page itself, between cards.
+  surface: { bar: 'bg-white shadow-card ring-1 ring-ink-950/5', active: 'bg-primary-600 text-white', idle: 'text-ink-900 hover:bg-primary-50', count: 'text-primary-700' },
   // On a white card.
   card: { bar: 'bg-primary-50', active: 'bg-primary-600 text-white', idle: 'text-ink-900 hover:bg-primary-100', count: 'text-primary-700' },
 };

@@ -11,7 +11,7 @@ import { addEntries, getScoring } from '../scoring/scoring.service.js';
 import { openTournament } from '../tournaments/tournaments.service.js';
 import { Match } from './match.model.js';
 import {
-  clearToss, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, listMatches, recordToss, updateMatch,
+  clearToss, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, listMatches, listMyMatches, recordToss, updateMatch,
 } from './matches.service.js';
 
 // Finds the match inside this tournament, for its scorer or the organizer.
@@ -27,6 +27,14 @@ async function loadScoredMatch(req, res, next) {
   if (!allowed) throw new AppError(403, 'FORBIDDEN', 'You do not have access to this match');
   req.match = match;
   next();
+}
+
+export function createMyMatchesRouter() {
+  const router = Router();
+  router.get('/', async (req, res) => {
+    res.json(await listMyMatches(req.userId));
+  });
+  return router;
 }
 
 export function createMatchesRouter({ publish }) {

@@ -81,6 +81,9 @@ describe('scoring', () => {
     expect((await add(2, six)).body).toMatchObject({ status: 'COMPLETED', result: { type: 'WIN', winner: 'away' } });
     const [match] = (await organizer.get(`/tournaments/${id}/matches`)).body.matches;
     expect(match).toMatchObject({ status: 'COMPLETED', result: { winner: 'away' }, score: [{ runs: 4 }, { runs: 6 }] });
+    const mine = (await scorer.get('/my-matches')).body;
+    expect([mine.upcoming, mine.results]).toMatchObject([[], [{ id: matchId, canScore: true, tournament: { id, name: 'Cup' } }]]);
+    expect((await scorer.get('/tournaments/mine')).body.tournaments[0]).toMatchObject({ teamCount: 2, matchCount: 1, playedCount: 1 });
     expect((await add(2, ball())).body.error.code).toBe('INNINGS_OVER');
   });
 

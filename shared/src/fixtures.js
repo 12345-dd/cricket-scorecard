@@ -48,7 +48,3 @@ export function slotFor(index, { startsOn, startsAt, minutesApart, matchesPerDay
     startsAt: `${twoDigits(Math.floor(minutes / 60))}:${twoDigits(minutes % 60)}`,
   };
 }
-
-// The fewest players who can bowl every over within the limit for each bowler.
-export const minimumSide = ({ oversPerInnings, maxOversPerBowler }) =>
-  Math.max(2, maxOversPerBowler === null ? 2 : Math.ceil(oversPerInnings / maxOversPerBowler));

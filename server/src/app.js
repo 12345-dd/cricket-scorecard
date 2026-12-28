@@ -8,7 +8,7 @@ import { createGoogleVerifier } from './modules/auth/google.js';
 import { createTokens } from './modules/auth/tokens.js';
 import { createRegistrationsRouter } from './modules/teams/registrations.routes.js';
 import { createTeamsRouter } from './modules/teams/teams.routes.js';
-import { createMatchesRouter } from './modules/matches/matches.routes.js';
+import { createMatchesRouter, createMyMatchesRouter } from './modules/matches/matches.routes.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createScorerInvitesRouter } from './modules/tournaments/scorer-invites.routes.js';
 import { createTournamentsRouter } from './modules/tournaments/tournaments.routes.js';
@@ -37,6 +37,7 @@ export function createApp({ env, getDatabaseState, googleKeys, publish = () => {
   );
   app.use('/api/tournaments/:tournamentId/teams', requireAuth, createTeamsRouter());
   app.use('/api/tournaments/:tournamentId/matches', requireAuth, createMatchesRouter({ publish }));
+  app.use('/api/my-matches', requireAuth, createMyMatchesRouter());
   app.use('/api/tournaments', requireAuth, createTournamentsRouter());
   app.use('/api/registrations', createRegistrationsRouter({ requireAuth }));
   app.use('/api/scorer-invites', createScorerInvitesRouter({ requireAuth }));

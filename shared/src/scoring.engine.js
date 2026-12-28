@@ -1,5 +1,6 @@
 // Pure cricket rules: no I/O, no clock, no framework imports.
 // Event shapes are validated by event.schema.js; this file checks cricket legality.
+import { bowlerProblem } from './bowling.limits.js';
 import {
   DELIVERY_KIND,
   DISMISSAL,
@@ -92,7 +93,6 @@ const currentOver = (state) => {
   const last = state.overs.at(-1);
   return last && !last.complete ? last : null;
 };
-const lastCompletedOver = (state) => state.overs.findLast((over) => over.complete);
 const findPlayer = (list, playerId) => list.find((entry) => entry.playerId === playerId);
 
 const maxWickets = ({ rules, battingLineup }) =>
@@ -208,19 +208,6 @@ function penaltyRuns(state, { awardedTo, runs = 5 }) {
     state.penaltyRunsConceded += runs;
     if (state.target !== null) state.target += runs;
   }
-}
-
-// Why this player cannot bowl now, as { code, message }, or null. Works with a snapshot's overs too.
-export function bowlerProblem({ rules: { maxOversPerBowler }, overs }, playerId) {
-  if (lastCompletedOver({ overs })?.bowlerIds.includes(playerId)) {
-    return { code: 'CONSECUTIVE_OVERS', message: 'A bowler cannot bowl in two overs in a row' };
-  }
-  // A part over uses up a full over of the bowler's quota.
-  const oversUsed = overs.filter((over) => over.complete && over.bowlerIds.includes(playerId)).length;
-  if (maxOversPerBowler !== null && oversUsed >= maxOversPerBowler) {
-    return { code: 'BOWLER_QUOTA', message: `Bowler has already bowled ${maxOversPerBowler} overs` };
-  }
-  return null;
 }
 
 function bowlerChanged(state, { playerId, exception = false }) {

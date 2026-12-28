@@ -2,18 +2,19 @@ import { ArrowLeft, Pencil, Trash2, UserPlus, X } from 'lucide-react';
 import { useState } from 'react';
 import { TEAM_STATUS } from '@cricket/shared';
 import { Button, IconButton } from '../../components/Button.jsx';
+import { Crest } from '../../components/Crest.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
 import { FormError } from '../../components/PageState.jsx';
-import { PlateText } from '../../components/PlateText.jsx';
 import { request } from '../../lib/api.js';
+import { teamLook } from '../../lib/teamLook.js';
 import { useAction } from '../../lib/useAction.js';
 import { StatusBadge } from './StatusBadge.jsx';
 import { AddPlayersDialog, RenameTeamDialog } from './TeamDialogs.jsx';
 
 function PlayerRow({ number, player, busy, onRemove }) {
   return (
-    <li className="flex items-center gap-3 border-b border-zinc-200">
-      <span className="w-6 text-right font-bold text-primary-700 tabular-nums">{number}</span>
+    <li className="flex items-center gap-3 border-b border-zinc-100">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-100 text-xs font-extrabold text-primary-700 tabular-nums">{number}</span>
       <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
       {onRemove && (
         <button
@@ -40,24 +41,23 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
     await onChanged();
   });
   const setStatus = (status) => action.run('PUT', '/status', { status });
+  const look = teamLook(team);
   const missing = playersPerSide - team.players.length;
   const detail = [team.captainName && `Captain ${team.captainName}`, missing > 0 && `Needs ${missing} more`].filter(Boolean).join(', ');
   const dialogProps = { team, path, onSaved: onChanged, onClose: () => setDialog(null) };
 
   return (
     <section aria-label={team.name} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-3">
+      <div style={{ '--team': look.colour, '--team-deep': look.deep }} className="on-primary -mx-3 -mt-3 flex items-center gap-3 rounded-t-2xl bg-linear-to-r from-(--team) to-(--team-deep) px-3 py-2.5 text-white sm:-mx-5 sm:-mt-5 sm:px-5 sm:py-3.5">
         <span className="xl:hidden">
           <IconButton icon={ArrowLeft} label="All teams" onClick={onBack} />
         </span>
-        <span className="max-sm:hidden">
-          <PlateText value={team.shortName} size="sm" tone="ink" />
-        </span>
+        <Crest team={team} className="h-14 max-sm:hidden short:h-11" />
         <div className="min-w-0 flex-1">
-          <h2 title={team.name} className="truncate text-lg leading-snug font-extrabold text-ink-950 sm:text-xl">
+          <h2 title={team.name} className="truncate text-lg leading-snug font-extrabold sm:text-xl">
             {team.name}
           </h2>
-          <p className="truncate text-sm text-zinc-600">{detail}</p>
+          <p className="truncate text-sm">{detail}</p>
         </div>
         <StatusBadge status={team.status} />
       </div>
@@ -101,6 +101,7 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
           label={`${team.name} squad`}
           items={team.players}
           row={3}
+          maxRow={3.75}
           column={15}
           renderItem={(player, index) => (
             <PlayerRow

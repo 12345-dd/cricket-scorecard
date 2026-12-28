@@ -10,6 +10,7 @@ const TONES = {
 const SIZES = {
   sm: 'h-10 w-7 rounded-sm text-xl',
   md: 'h-11 w-8 rounded-sm text-2xl sm:h-14 sm:w-10 sm:text-4xl',
+  score: 'h-8 w-6 rounded-sm text-lg sm:h-10 sm:w-7 sm:text-xl xl:h-14 xl:w-10 xl:text-4xl short:xl:h-11 short:xl:w-8 short:xl:text-2xl',
   lg: 'h-14 w-10 rounded-md text-4xl sm:h-20 sm:w-14 sm:text-6xl',
 };
 

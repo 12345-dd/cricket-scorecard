@@ -21,12 +21,21 @@ function rowMakers({ rules, onChange, errors }) {
   };
 }
 
+const NO_EXTRA = { extraBowlers: 0, extraBowlerOvers: null };
+
 export function FormatRules(props) {
-  const { rules, onChange } = props;
+  const { rules, onChange, errors } = props;
   const { number } = rowMakers(props);
   const limited = rules.maxOversPerBowler !== null;
   const setLimited = (checked) =>
-    onChange({ ...rules, maxOversPerBowler: checked ? Math.ceil(rules.oversPerInnings / 5) || 1 : null });
+    onChange({ ...rules, ...NO_EXTRA, maxOversPerBowler: checked ? Math.ceil(rules.oversPerInnings / 5) || 1 : null });
+  // Starts them one over above the others.
+  const setExtraBowlers = (extraBowlers) =>
+    onChange({
+      ...rules,
+      extraBowlers,
+      extraBowlerOvers: extraBowlers > 0 ? (rules.extraBowlerOvers ?? Math.min(50, rules.maxOversPerBowler + 1)) : null,
+    });
 
   const rows = [
     number('playersPerSide', 'Players a side', 2, 11),
@@ -34,6 +43,12 @@ export function FormatRules(props) {
     number('ballsPerOver', 'Balls an over', 4, 8),
     { key: 'limit', content: <Toggle label="Limit overs per bowler" checked={limited} onChange={setLimited} /> },
     limited && number('maxOversPerBowler', 'Overs per bowler', 1, 50),
+    limited && {
+      key: 'extraBowlers',
+      error: errors['rules.extraBowlers'],
+      content: <PlateStepper label="Bowlers who can bowl more" max={2} value={rules.extraBowlers} error={errors['rules.extraBowlers']} onChange={setExtraBowlers} />,
+    },
+    limited && rules.extraBowlers > 0 && number('extraBowlerOvers', 'Overs for them', 1, 50),
   ].filter(Boolean);
   return <SettingRows label="Format" rows={rows} />;
 }

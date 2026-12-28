@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { TEAM_STATUS } from '@cricket/shared';
 import { Button } from '../../components/Button.jsx';
 import { Card } from '../../components/Card.jsx';
+import { Crest } from '../../components/Crest.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
-import { PlateText } from '../../components/PlateText.jsx';
 import { plural } from '../../lib/format.js';
 import { StatusBadge, statusLabel } from './StatusBadge.jsx';
 import { AddTeamDialog } from './TeamDialogs.jsx';
@@ -16,16 +16,14 @@ const ORDER = [TEAM_STATUS.PENDING, TEAM_STATUS.APPROVED, TEAM_STATUS.REJECTED];
 function TeamRow({ team, selected, onOpen }) {
   const approved = team.status === TEAM_STATUS.APPROVED;
   return (
-    <li className="border-b border-zinc-200 py-1">
+    <li className="border-b border-zinc-100 py-1">
       <button
         type="button"
         aria-current={selected ? 'true' : undefined}
         onClick={onOpen}
         className={`flex h-full w-full items-center gap-3 rounded-xl px-2 text-left ${selected ? 'xl:bg-primary-100' : 'hover:bg-primary-50'}`}
       >
-        <span className="shrink-0">
-          <PlateText value={team.shortName} size="sm" tone={team.status === TEAM_STATUS.PENDING ? 'highlight' : 'ink'} />
-        </span>
+        <Crest team={team} className="h-11" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-extrabold text-ink-950">{team.name}</span>
           <span className="block truncate text-sm text-zinc-600">
@@ -62,6 +60,7 @@ export function TeamsTab({ tournament, teams, isOrganizer, openId, onOpen, onCha
           label="Teams"
           items={sorted}
           row={4}
+          maxRow={4.5}
           action={
             isOrganizer && (
               <Button variant="secondary" onClick={() => setAdding(true)} className="ml-auto shrink-0 px-3.5">

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bowlingCapacity } from '../bowling.limits.js';
 
 const wallZoneSchema = z.strictObject({
   id: z.string().min(1).max(40),
@@ -13,6 +14,9 @@ export const rulesSchema = z
     playersPerSide: z.number().int().min(2).max(11),
     // null means no limit.
     maxOversPerBowler: z.number().int().min(1).max(50).nullable(),
+    // This many bowlers may bowl more than the others, up to extraBowlerOvers each.
+    extraBowlers: z.number().int().min(0).max(2).default(0),
+    extraBowlerOvers: z.number().int().min(1).max(50).nullable().default(null),
     wideRuns: z.number().int().min(0).max(5),
     noBallRuns: z.number().int().min(0).max(5),
     freeHitOnNoBall: z.boolean(),
@@ -29,9 +33,12 @@ export const rulesSchema = z
         message: 'Wall ids must be unique',
       }),
   })
+  .refine((rules) => bowlingCapacity(rules, rules.playersPerSide) >= rules.oversPerInnings, {
+    path: ['maxOversPerBowler'],
+    message: 'Too low for the team to bowl every over',
+  })
   .refine(
-    (rules) =>
-      rules.maxOversPerBowler === null ||
-      rules.maxOversPerBowler * rules.playersPerSide >= rules.oversPerInnings,
-    { path: ['maxOversPerBowler'], message: 'Too low for the team to bowl every over' },
+    ({ maxOversPerBowler, extraBowlers, extraBowlerOvers }) =>
+      maxOversPerBowler === null || extraBowlers === 0 || extraBowlerOvers > maxOversPerBowler,
+    { path: ['extraBowlerOvers'], message: 'Must be more than the others bowl' },
   );

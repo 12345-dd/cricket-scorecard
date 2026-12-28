@@ -1,25 +1,43 @@
-import { ChevronRight, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { Link } from 'react-router';
 import { ROLE } from '@cricket/shared';
 import { buttonClass } from '../../components/Button.jsx';
+import { Card } from '../../components/Card.jsx';
 import { DateTile } from '../../components/DateTile.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
+import { plural } from '../../lib/format.js';
 import { StatusBadge } from '../teams/StatusBadge.jsx';
 
-function TournamentRow({ tournament: { id, name, venue, startsOn, roles, myTeam } }) {
+function progressText({ matchCount, playedCount }) {
+  if (matchCount === 0) return 'No fixtures yet';
+  if (playedCount === matchCount) return 'All matches played';
+  return `${playedCount} of ${plural(matchCount, 'match', 'matches')} played`;
+}
+
+function TournamentCard({ tournament }) {
+  const { id, name, venue, startsOn, roles, myTeam, teamCount, matchCount, playedCount } = tournament;
   const part =
     (roles.includes(ROLE.ORGANIZER) && 'You organise this') || (roles.includes(ROLE.SCORER) && 'You score matches here');
-  const detail = [part, myTeam?.name, venue].filter(Boolean).join(', ');
   return (
-    <li className="border-b border-zinc-200 py-1">
-      <Link to={`/tournaments/${id}`} className="group flex h-full items-center gap-4 rounded-lg px-2 hover:bg-primary-50">
-        <DateTile date={startsOn} icon={Trophy} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-lg leading-snug font-extrabold text-ink-950">{name}</span>
-          <span className="block truncate text-sm text-zinc-600">{detail}</span>
+    <li className="[container-type:size] py-1.5">
+      <Link to={`/tournaments/${id}`} className="flex h-full flex-col justify-between rounded-2xl bg-white px-3.5 py-3 shadow-card ring-1 ring-ink-950/5 transition-shadow hover:ring-2 hover:ring-primary-500">
+        <span className="flex items-center gap-3">
+          <DateTile date={startsOn} icon={Trophy} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-lg leading-snug font-extrabold text-ink-950">{name}</span>
+            <span className="block truncate text-sm text-zinc-600">{[part, myTeam?.name, venue].filter(Boolean).join(', ')}</span>
+          </span>
+          {myTeam && <StatusBadge status={myTeam.status} />}
         </span>
-        {myTeam && <StatusBadge status={myTeam.status} />}
-        <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-primary-600 motion-safe:transition-transform group-hover:translate-x-0.5" />
+        <span className="block">
+          <span className="flex justify-between gap-3 text-sm font-semibold text-zinc-600 tabular-nums">
+            <span>{progressText(tournament)}</span>
+            <span>{plural(teamCount, 'team')}</span>
+          </span>
+          <span aria-hidden="true" className="mt-1.5 block h-2 overflow-hidden rounded-full bg-primary-100">
+            <span className="block h-full rounded-full bg-highlight-400" style={{ width: `${matchCount > 0 ? (playedCount / matchCount) * 100 : 0}%` }} />
+          </span>
+        </span>
       </Link>
     </li>
   );
@@ -28,8 +46,10 @@ function TournamentRow({ tournament: { id, name, venue, startsOn, roles, myTeam 
 export function TournamentList({ tournaments }) {
   if (tournaments.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <Trophy size={40} aria-hidden="true" className="max-sm:hidden text-primary-600" />
+      <Card aria-label="Your tournaments" className="flex flex-1 flex-col items-center justify-center text-center">
+        <span className="grid size-18 place-items-center rounded-full bg-primary-100 max-sm:hidden">
+          <Trophy size={34} aria-hidden="true" className="text-primary-600" />
+        </span>
         <h3 className="mt-3 text-lg font-extrabold text-ink-950">No tournaments yet</h3>
         <p className="mt-1 max-w-sm text-zinc-600">
           Create one, or open the invite link an organizer sent you to enter a team.
@@ -37,16 +57,18 @@ export function TournamentList({ tournaments }) {
         <Link to="/tournaments/new" className={`mt-4 ${buttonClass()}`}>
           Create a tournament
         </Link>
-      </div>
+      </Card>
     );
   }
   return (
     <PagedList
       label="Tournaments"
       items={tournaments}
-      row={4.5}
-      column={25}
-      renderItem={(tournament) => <TournamentRow key={tournament.id} tournament={tournament} />}
+      row={8.5}
+      maxRow={10}
+      column={20}
+      cards
+      renderItem={(tournament) => <TournamentCard key={tournament.id} tournament={tournament} />}
     />
   );
 }

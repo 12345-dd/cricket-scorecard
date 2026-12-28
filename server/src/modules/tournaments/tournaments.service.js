@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
-import { ROLE } from '@cricket/shared';
+import { MATCH_STATUS, ROLE, TEAM_STATUS } from '@cricket/shared';
 import { AppError } from '../../utils/app-error.js';
 import { Team } from '../teams/team.model.js';
 import { listTeams } from '../teams/teams.service.js';
@@ -29,18 +29,28 @@ export async function createTournament(userId, details) {
   return presentTournament(tournament);
 }
 
-// Tournaments the user has a role in, or has entered a team for.
-export async function listMyTournaments(userId) {
+// Everything that makes a tournament the user's: roles in it, and teams entered in it.
+export async function findMyPlaces(userId) {
   const [memberships, teams] = await Promise.all([
     Membership.find({ userId }).lean(),
     Team.find({ captainId: userId }).lean(),
   ]);
-  const ids = [...memberships, ...teams].map((item) => item.tournamentId);
-  const tournaments = await Tournament.find({ _id: { $in: ids } }).sort({ createdAt: -1 });
+  return { memberships, teams, tournamentIds: [...memberships, ...teams].map((item) => item.tournamentId) };
+}
+
+export async function listMyTournaments(userId) {
+  const { memberships, teams, tournamentIds } = await findMyPlaces(userId);
+  const inThese = { tournamentId: { $in: tournamentIds } };
+  const [tournaments, matches, entered] = await Promise.all([
+    Tournament.find({ _id: { $in: tournamentIds } }).sort({ createdAt: -1 }),
+    Match.find(inThese).select('tournamentId status').lean(),
+    Team.find({ ...inThese, status: TEAM_STATUS.APPROVED }).select('tournamentId').lean(),
+  ]);
 
   return tournaments.map((tournament) => {
     const inThis = (item) => tournament._id.equals(item.tournamentId);
     const team = teams.find(inThis);
+    const fixtures = matches.filter(inThis);
     return {
       id: tournament.id,
       name: tournament.name,
@@ -48,6 +58,9 @@ export async function listMyTournaments(userId) {
       startsOn: tournament.startsOn,
       roles: memberships.filter(inThis).map(({ role }) => role),
       myTeam: team ? { name: team.name, status: team.status } : null,
+      teamCount: entered.filter(inThis).length,
+      matchCount: fixtures.length,
+      playedCount: fixtures.filter(({ status }) => status === MATCH_STATUS.COMPLETED).length,
     };
   });
 }

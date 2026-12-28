@@ -1,5 +1,7 @@
 const VARIANTS = {
   primary: 'bg-primary-600 text-white hover:bg-primary-700',
+  // On the scoreboard panel.
+  accent: 'bg-highlight-400 text-ink-950 hover:bg-highlight-300',
   secondary: 'bg-white text-ink-900 ring-1 ring-primary-200 ring-inset hover:bg-primary-50',
   danger: 'bg-red-50 text-red-700 hover:bg-red-100',
 };

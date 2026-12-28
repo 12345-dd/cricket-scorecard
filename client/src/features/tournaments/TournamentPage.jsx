@@ -1,7 +1,6 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { buttonClass } from '../../components/Button.jsx';
-import { Card } from '../../components/Card.jsx';
 import { Hero } from '../../components/Hero.jsx';
 import { Page } from '../../components/Page.jsx';
 import { LoadError, Loading } from '../../components/PageState.jsx';
@@ -70,9 +69,9 @@ export function TournamentPage() {
       {tab === 'fixtures' && <FixturesTab tournament={tournament} teams={teams} isOrganizer={isOrganizer} onChanged={reload} />}
       {tab === 'invite' && <InviteTab data={data} onChanged={reload} />}
       {tab === 'rules' && (
-        <Card aria-label="Rules" className="flex min-h-0 flex-1 flex-col">
-          <RulesList rules={tournament.rules} />
-        </Card>
+        <section aria-label="Rules" className="flex min-h-0 flex-1 flex-col">
+          <RulesList large rules={tournament.rules} />
+        </section>
       )}
     </Page>
   );

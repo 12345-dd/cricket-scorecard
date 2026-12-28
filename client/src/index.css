@@ -4,6 +4,9 @@
 /* Small phones, and laptops with a lot of browser toolbar. */
 @custom-variant short (@media (max-height: 40rem));
 
+/* Cards that have been given extra height. The card's list item needs [container-type:size]. */
+@custom-variant roomy (@container (min-height: 9rem));
+
 /* To change the app's colours, edit client/theme.js. These are its shades, named by their job.
    The app's own mark is the hand-operated scoreboard: numbers hung on plates. */
 @theme {
@@ -22,6 +25,8 @@
   --color-highlight-400: var(--highlight-400);
 
   --color-surface: var(--surface);
+
+  --shadow-card: 0 1px 2px color-mix(in oklab, var(--ink-950) 8%, transparent), 0 8px 24px -12px color-mix(in oklab, var(--primary-800) 28%, transparent);
 
   /* Corners of buttons and other controls. */
   --radius-control: 9999px;

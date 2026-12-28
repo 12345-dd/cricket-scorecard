@@ -46,7 +46,7 @@ describe('tournaments', () => {
     });
     const { tournaments } = (await organizer.get('/tournaments/mine')).body;
     expect(tournaments).toEqual([
-      { id, name: details.name, venue: 'Turf 9', startsOn: '2027-01-10', roles: ['ORGANIZER'], myTeam: null },
+      { id, name: details.name, venue: 'Turf 9', startsOn: '2027-01-10', roles: ['ORGANIZER'], myTeam: null, teamCount: 0, matchCount: 0, playedCount: 0 },
     ]);
   });
 
@@ -89,7 +89,7 @@ describe('registration link', () => {
     expect(entered.players.map((p) => p.name)).toEqual(['Cara', 'Dev', 'Imran']);
     expect((await Player.findOne({ teamId: entered.id, name: 'Cara' })).userId.toString()).toBe(captain.id);
     expect((await captain.get('/tournaments/mine')).body.tournaments[0]).toMatchObject({
-      roles: [], myTeam: { name: 'Panthers', status: 'PENDING' },
+      roles: [], myTeam: { name: 'Panthers', status: 'PENDING' }, teamCount: 0, matchCount: 0, playedCount: 0,
     });
   });
 

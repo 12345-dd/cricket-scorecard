@@ -1,6 +1,7 @@
 import { LogOut, MonitorSmartphone } from 'lucide-react';
 import { Button } from '../../components/Button.jsx';
 import { Card } from '../../components/Card.jsx';
+import { Hero } from '../../components/Hero.jsx';
 import { Page } from '../../components/Page.jsx';
 import { FormError } from '../../components/PageState.jsx';
 import { PlateText } from '../../components/PlateText.jsx';
@@ -9,39 +10,50 @@ import { useAction } from '../../lib/useAction.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 
+function LogOutCard({ icon: Icon, title, detail, children }) {
+  return (
+    <Card className="flex items-start gap-4">
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-100 text-primary-700">
+        <Icon size={22} aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-lg font-extrabold text-ink-950">{title}</h2>
+        <p className="mt-0.5 mb-3 text-zinc-600">{detail}</p>
+        {children}
+      </div>
+    </Card>
+  );
+}
+
 export function AccountPage() {
   usePageTitle('Account');
   const { user, logOut } = useAuth();
   const { run, busy, error } = useAction(logOut);
 
   return (
-    <Page title="Account">
-      <Card className="max-w-2xl divide-y divide-zinc-200">
-        <div className="flex items-center gap-4 pb-4">
+    <Page title="Account" hasHero>
+      <Hero
+        title={user.name}
+        detail={user.email}
+        aside={
           <span aria-hidden="true">
-            <PlateText value={initials(user.name)} tone="ink" size="md" />
+            <PlateText value={initials(user.name)} tone="highlight" size="md" />
           </span>
-          <div className="min-w-0">
-            <p className="text-lg font-extrabold break-words text-ink-950">{user.name}</p>
-            <p className="break-all text-zinc-600">{user.email}</p>
-          </div>
-        </div>
-        <div className="space-y-3 pt-4">
-          <h2 className="text-lg font-extrabold text-ink-950">Log out</h2>
-          <p className="text-zinc-600">Lost a phone, or used someone else’s? Log out on all devices.</p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => run()}>
-              <LogOut size={18} aria-hidden="true" />
-              Log out here
-            </Button>
-            <Button variant="secondary" disabled={busy} onClick={() => run({ everywhere: true })}>
-              <MonitorSmartphone size={18} aria-hidden="true" />
-              Log out on all devices
-            </Button>
-          </div>
-          <FormError>{error?.message}</FormError>
-        </div>
-      </Card>
+        }
+      />
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+        <LogOutCard icon={LogOut} title="This device" detail="You’ll need your password or Google to come back.">
+          <Button disabled={busy} onClick={() => run()}>
+            Log out here
+          </Button>
+        </LogOutCard>
+        <LogOutCard icon={MonitorSmartphone} title="Every device" detail="Lost a phone, or used someone else’s? Log out on all devices.">
+          <Button variant="secondary" disabled={busy} onClick={() => run({ everywhere: true })}>
+            Log out on all devices
+          </Button>
+        </LogOutCard>
+      </div>
+      <FormError>{error?.message}</FormError>
     </Page>
   );
 }

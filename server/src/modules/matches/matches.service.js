@@ -9,10 +9,11 @@ import { Player } from '../teams/player.model.js';
 import { Team } from '../teams/team.model.js';
 import { Membership } from '../tournaments/membership.model.js';
 import { Tournament } from '../tournaments/tournament.model.js';
-import { openTournament } from '../tournaments/tournaments.service.js';
+import { findMyPlaces, openTournament } from '../tournaments/tournaments.service.js';
 import { Match } from './match.model.js';
 
-const { SCHEDULED, TOSS } = MATCH_STATUS;
+const { SCHEDULED, TOSS, LIVE, COMPLETED } = MATCH_STATUS;
+const DASHBOARD_MATCHES = 12;
 const invalid = (fields) => new AppError(400, 'INVALID_INPUT', 'Check the form', fields);
 const alreadyStarted = () => new AppError(409, 'MATCH_STARTED', 'This match has started, so this can’t be changed');
 
@@ -44,6 +45,33 @@ export async function listMatches(tournamentId, userId) {
   const { isOrganizer } = await openTournament(tournamentId, userId);
   const matches = await withNames(Match.find({ tournamentId }));
   return matches.sort(inPlayingOrder).map((match) => presentMatch(match, { userId, isOrganizer }));
+}
+
+// For the dashboard: what is on now or next, then the newest results, from all the user's tournaments.
+export async function listMyMatches(userId) {
+  const { memberships, tournamentIds } = await findMyPlaces(userId);
+  const inThese = { tournamentId: { $in: tournamentIds } };
+  const [open, results] = await Promise.all([
+    Match.find({ ...inThese, status: { $ne: COMPLETED } }).select('status playsOn startsAt number').lean(),
+    withNames(Match.find({ ...inThese, status: COMPLETED }).sort({ updatedAt: -1 }).limit(DASHBOARD_MATCHES)).populate('tournamentId', 'name'),
+  ]);
+
+  // Matches whose day has gone without a ball come last.
+  const today = new Date().toISOString().slice(0, 10);
+  const urgency = ({ status, playsOn }) => (status === LIVE ? 0 : status === TOSS ? 1 : playsOn && playsOn < today ? 3 : 2);
+  const ids = open
+    .sort((a, b) => urgency(a) - urgency(b) || inPlayingOrder(a, b))
+    .slice(0, DASHBOARD_MATCHES)
+    .map(({ _id }) => _id);
+  const found = await withNames(Match.find({ _id: { $in: ids } })).populate('tournamentId', 'name');
+  const upcoming = ids.map((id) => found.find((match) => match._id.equals(id))).filter(Boolean);
+
+  const present = (match) => {
+    const { id, name } = match.tournamentId;
+    const isOrganizer = memberships.some(({ tournamentId, role }) => role === ROLE.ORGANIZER && tournamentId.equals(id));
+    return { ...presentMatch(match, { userId, isOrganizer }), tournament: { id, name } };
+  };
+  return { upcoming: upcoming.map(present), results: results.map(present) };
 }
 
 export async function getMatch(tournamentId, matchId, userId) {

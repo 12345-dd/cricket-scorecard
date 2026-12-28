@@ -55,6 +55,17 @@ describe('fixtures', () => {
     expect((await view()).matchCount).toBe(3);
   });
 
+  it('are listed for everyone in the tournament, next one first', async () => {
+    await organizer.post(`${base()}/matches`, plan);
+    const [first, second] = await matches();
+    await Match.updateOne({ _id: first.id }, { playsOn: '2020-01-01' });
+    await Match.updateOne({ _id: second.id }, { status: 'LIVE' });
+    const { upcoming, results } = (await organizer.get('/my-matches')).body;
+    expect(upcoming.map(({ number }) => number)).toEqual([2, 3, 1]);
+    expect(results).toEqual([]);
+    expect((await stranger.get('/my-matches')).body).toEqual({ upcoming: [], results: [] });
+  });
+
   it('adds only the missing matches for a late team', async () => {
     await organizer.post(`${base()}/matches`, plan);
     expect((await organizer.post(`${base()}/matches`, plan)).body).toEqual({ created: 0 });

@@ -49,6 +49,16 @@ function toHex(lightness, chroma, hue) {
 
 const LIGHTEST_BRAND = 0.48;
 const DARKEST_ACCENT = 0.86;
+const TEAM_COLOURS = 8;
+
+// Colours for team crests, spread evenly around the wheel from the brand colour. All carry white text.
+function teamColours(hue) {
+  const shades = Array.from({ length: TEAM_COLOURS }, (_, index) => {
+    const own = hue + (index * 2 * Math.PI) / TEAM_COLOURS;
+    return [[`team-${index + 1}`, toHex(0.49, 0.16, own)], [`team-${index + 1}-deep`, toHex(0.37, 0.12, own)]];
+  });
+  return Object.fromEntries(shades.flat());
+}
 
 export function buildPalette({ brand, accent }) {
   const main = toOklch(brand);
@@ -69,6 +79,7 @@ export function buildPalette({ brand, accent }) {
     'ink-950': shade(0.21, 0.015),
     'highlight-300': toHex(Math.min(0.97, glow + 0.03), light.chroma * 0.75, light.hue),
     'highlight-400': toHex(glow, light.chroma, light.hue),
-    surface: shade(0.975, 0.003),
+    surface: shade(0.962, 0.009),
+    ...teamColours(main.hue),
   };
 }

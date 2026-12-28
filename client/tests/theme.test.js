@@ -27,6 +27,9 @@ describe('buildPalette', () => {
       expect(contrast(palette['primary-700'], palette['primary-100'])).toBeGreaterThan(4.5);
       expect(contrast(palette['ink-950'], palette['highlight-400'])).toBeGreaterThan(7);
       expect(contrast(palette['highlight-400'], palette['primary-600'])).toBeGreaterThan(3);
+      for (const [name, colour] of Object.entries(palette)) {
+        if (name.startsWith('team-')) expect(contrast('#ffffff', colour)).toBeGreaterThan(4.5);
+      }
     }
   });
 

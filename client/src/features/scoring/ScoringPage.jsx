@@ -2,7 +2,7 @@ import { CloudOff, CloudUpload, Undo2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import {
-  bowlerProblem, chaseSetup, computeMatch, EVENT, formatOvers, INNINGS_END, MATCH_STATUS, previewRevision, SIDE,
+  bowlerProblem, chaseSetup, computeMatch, EVENT, formatOvers, INNINGS_END, isExtraOver, MATCH_STATUS, previewRevision, SIDE,
 } from '@cricket/shared';
 import { Button, buttonClass } from '../../components/Button.jsx';
 import { Page } from '../../components/Page.jsx';
@@ -213,11 +213,12 @@ function Console({ match, saved, path, userId, onForget }) {
     const options = match.sides[bowling].map(({ id, name }) => {
       const problem = bowlerProblem({ rules, overs: innings.overs }, id);
       const figures = innings.bowlers.find(({ playerId }) => playerId === id);
+      const figuresText = figures && `${figures.wickets}-${figures.runs} (${formatOvers(figures.legalBalls, rules.ballsPerOver)})`;
       return {
         id,
         name,
         problem,
-        note: (problem && BOWLER_NOTES[problem.code]) || (figures && `${figures.wickets}-${figures.runs} (${formatOvers(figures.legalBalls, rules.ballsPerOver)})`),
+        note: problem ? BOWLER_NOTES[problem.code] : [figuresText, isExtraOver({ rules, overs: innings.overs }, id) && 'extra over'].filter(Boolean).join(', '),
       };
     });
     const nobodyCan = options.every(({ problem }) => problem);

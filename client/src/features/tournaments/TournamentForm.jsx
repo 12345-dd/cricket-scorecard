@@ -22,10 +22,12 @@ const BLANK = {
   rules: RULES_PRESETS.BOX_CRICKET,
   points: DEFAULT_POINTS,
 };
+// Rules that tournaments saved earlier do not have.
+const ADDED_LATER = { extraBowlers: 0, extraBowlerOvers: null };
 // owns: the start of each field name shown on that step.
 const STEPS = [
   { label: 'Details', owns: ['name', 'venue', 'startsOn'] },
-  { label: 'Format', owns: ['rules.playersPerSide', 'rules.oversPerInnings', 'rules.ballsPerOver', 'rules.maxOversPerBowler'] },
+  { label: 'Format', owns: ['rules.playersPerSide', 'rules.oversPerInnings', 'rules.ballsPerOver', 'rules.maxOversPerBowler', 'rules.extraBowler'] },
   { label: 'Extras', owns: ['rules.wideRuns', 'rules.noBallRuns', 'rules.wicketPenaltyRuns'] },
   { label: 'Walls', owns: ['rules.wallZones'] },
   { label: 'Points', owns: ['points'] },
@@ -34,7 +36,7 @@ const LAST = STEPS.length - 1;
 // Next and Create share a place on screen, so a quick second tap must not create the tournament.
 const DOUBLE_TAP_MS = 400;
 
-const sameRules = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const sameRules = (rules, preset) => Object.keys(preset).every((key) => JSON.stringify(rules[key]) === JSON.stringify(preset[key]));
 const hasError = (errors, step) =>
   Object.keys(errors).some((field) => STEPS[step].owns.some((start) => field.startsWith(start)));
 
@@ -94,7 +96,7 @@ function PresetPicker({ rules, onPick }) {
 
 // One step on screen at a time. A saved tournament can be saved from any step.
 export function TournamentForm({ initial, submitLabel, onSubmit }) {
-  const [values, setValues] = useState(initial ?? BLANK);
+  const [values, setValues] = useState(() => (initial ? { ...initial, rules: { ...ADDED_LATER, ...initial.rules } } : BLANK));
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState(0);
   // Changes each time the form should move the cursor to the first problem.
