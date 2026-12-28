@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import mongoose from 'mongoose';
 import {
   bracketFor, DEFAULT_FORMAT, FORMAT, MATCH_STATUS, minimumSide, missingLeagueMatches, NO_RESULT, ROLE, slotFor, TEAM_STATUS,
@@ -112,6 +112,27 @@ export async function getPublicMatch(matchId) {
     },
     log,
   };
+}
+
+const newOverlayToken = () => randomBytes(16).toString('base64url');
+
+// The same link each time, until it is replaced.
+export async function getOverlayToken(match) {
+  await Match.updateOne({ _id: match._id, overlayToken: null }, { overlayToken: newOverlayToken() });
+  return (await Match.findById(match._id).select('overlayToken').lean()).overlayToken;
+}
+
+export async function resetOverlayToken(match) {
+  const overlayToken = newOverlayToken();
+  await Match.updateOne({ _id: match._id }, { overlayToken });
+  return overlayToken;
+}
+
+export async function getOverlayMatch(matchId, token) {
+  const isRight =
+    mongoose.isValidObjectId(matchId) && typeof token === 'string' && token !== '' && (await Match.exists({ _id: matchId, overlayToken: token }));
+  if (!isRight) throw new AppError(404, 'LINK_NOT_FOUND', 'This overlay link no longer works. Copy the new one from the match');
+  return getPublicMatch(matchId);
 }
 
 export async function getMatch(tournamentId, matchId, userId) {

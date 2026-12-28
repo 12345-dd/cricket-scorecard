@@ -23,6 +23,8 @@ export const router = createBrowserRouter([
   { path: '/status', element: <StatusPage /> },
   // Loaded only when opened, as it brings the charts with it.
   { path: '/live/:matchId', lazy: async () => ({ Component: (await import('../features/live/LivePage.jsx')).LivePage }), HydrateFallback: () => null },
+  // The score on its own, for OBS.
+  { path: '/overlay/:matchId', lazy: async () => ({ Component: (await import('../features/overlay/OverlayPage.jsx')).OverlayPage }), HydrateFallback: () => null },
   {
     element: <SessionLoaded />,
     children: [

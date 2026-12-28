@@ -41,6 +41,8 @@ const matchSchema = new mongoose.Schema(
     away: [pickSchema],
     // A copy, so changing the tournament's rules never changes a match that has begun.
     rules: { type: Mixed, default: null },
+    // In the private link of the stream overlay.
+    overlayToken: { type: String, default: null },
     // A summary of the scoring log, for lists. The log itself is in MatchEvent.
     lastSeq: { type: Number, default: 0 },
     score: { type: Mixed, default: [] },

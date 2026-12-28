@@ -13,7 +13,7 @@ import { syncTournament } from '../tournaments/progress.service.js';
 import { openTournament } from '../tournaments/tournaments.service.js';
 import { Match } from './match.model.js';
 import {
-  abandonMatch, clearToss, countMissing, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, listMatches, listMyMatches, recordToss, restoreMatch, updateMatch,
+  abandonMatch, clearToss, countMissing, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, getOverlayToken, listMatches, listMyMatches, recordToss, resetOverlayToken, restoreMatch, updateMatch,
 } from './matches.service.js';
 
 // Finds the match inside this tournament, for its scorer or the organizer.
@@ -104,6 +104,17 @@ export function createMatchesRouter({ publish }) {
     await syncTournament(req.match.tournamentId);
     publish(req.match.id, 'match:changed');
     res.status(204).end();
+  });
+
+  router.post('/:matchId/overlay', loadScoredMatch, async (req, res) => {
+    res.json({ token: await getOverlayToken(req.match) });
+  });
+
+  router.post('/:matchId/overlay/reset', loadScoredMatch, async (req, res) => {
+    const token = await resetOverlayToken(req.match);
+    // Overlays with the old link load again, and go blank.
+    publish(req.match.id, 'match:changed');
+    res.json({ token });
   });
 
   router.get('/:matchId/events', async (req, res) => {

@@ -154,7 +154,7 @@ export function MatchPage() {
           <Sides match={match} />
         </>
       )}
-      {mode === 'share' && <ShareDialog match={match} onClose={() => setMode(null)} />}
+      {mode === 'share' && <ShareDialog match={match} overlayPath={match.canScore ? path : undefined} onClose={() => setMode(null)} />}
       {mode === 'edit' && (
         <EditMatchDialog match={match} path={path} scorers={scorers} onSaved={reload} onClose={() => setMode(null)} />
       )}

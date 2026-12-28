@@ -6,7 +6,8 @@ import { followMatch } from './liveMatch.js';
 const EMPTY = { match: null, log: null, error: null, isConnected: false };
 
 // A match that keeps itself up to date: { match, log, error, isConnected, reload }.
-export function useLiveMatch(matchId) {
+// path: where it is loaded from.
+export function useLiveMatch(matchId, path = `/live/${encodeURIComponent(matchId)}`) {
   const [state, setState] = useState(EMPTY);
   const follower = useRef(null);
 
@@ -14,12 +15,12 @@ export function useLiveMatch(matchId) {
     setState(EMPTY);
     follower.current = followMatch({
       matchId,
-      fetchMatch: () => request('GET', `/live/${encodeURIComponent(matchId)}`),
+      fetchMatch: () => request('GET', path),
       socket: io({ autoConnect: false, timeout: 5000, transports: ['websocket', 'polling'], tryAllTransports: true }),
       onChange: setState,
     });
     return () => follower.current.close();
-  }, [matchId]);
+  }, [matchId, path]);
 
   return { ...state, reload: useCallback(() => follower.current?.reload(), []) };
 }
