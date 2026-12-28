@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { BrickWall, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button, IconButton } from '../../components/Button.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
@@ -78,22 +78,31 @@ export function WallZones({ zones, onChange, errors }) {
           </Button>
         )}
       </div>
-      <PagedList
-        label="Walls"
-        items={zones}
-        row={3.25}
-        reveal={reveal}
-        renderItem={(zone, index) => (
-          <WallRow
-            key={zone.id}
-            zone={zone}
-            number={index + 1}
-            invalid={Boolean(labelError(errors, index))}
-            onChange={(change) => onChange(zones.map((item, i) => (i === index ? { ...item, ...change } : item)))}
-            onRemove={() => onChange(zones.filter((_, i) => i !== index))}
-          />
-        )}
-      />
+      {zones.length === 0 && (
+        <div className="grid flex-1 place-content-center justify-items-center gap-2 rounded-2xl bg-primary-50 p-4 text-center">
+          <BrickWall size={40} aria-hidden="true" className="text-primary-600 short:hidden" />
+          <p className="font-bold text-ink-950">No walls score runs</p>
+          <p className="max-w-xs text-sm text-zinc-600">Playing in a net or a box? Add each wall and the runs it gives.</p>
+        </div>
+      )}
+      {zones.length > 0 && (
+        <PagedList
+          label="Walls"
+          items={zones}
+          row={3.25}
+          reveal={reveal}
+          renderItem={(zone, index) => (
+            <WallRow
+              key={zone.id}
+              zone={zone}
+              number={index + 1}
+              invalid={Boolean(labelError(errors, index))}
+              onChange={(change) => onChange(zones.map((item, i) => (i === index ? { ...item, ...change } : item)))}
+              onRemove={() => onChange(zones.filter((_, i) => i !== index))}
+            />
+          )}
+        />
+      )}
     </fieldset>
   );
 }

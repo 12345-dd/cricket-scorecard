@@ -18,3 +18,4 @@ export * from './schemas/team.schema.js';
 export * from './schemas/tournament.schema.js';
 export * from './scoring.engine.js';
 export * from './squad.js';
+export * from './standings.js';

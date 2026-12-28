@@ -6,16 +6,29 @@ import { FormError, Loading } from '../../components/PageState.jsx';
 import { PlayerMarks } from '../../components/PlayerRole.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
 import { plural } from '../../lib/format.js';
+import { initials } from '../../lib/initials.js';
+import { teamLook } from '../../lib/teamLook.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { useResource } from '../../lib/useResource.js';
 import { ballLabel, describeBall } from '../scoring/ball.js';
 import { otherSide, scoreText } from './score.js';
 import { buildScorecard, extrasText, standouts } from './scorecard.js';
 
-const CARD = 'flex min-h-0 min-w-0 flex-col max-sm:px-3 max-sm:py-2 short:p-3';
-const HEADINGS = 'flex shrink-0 items-end gap-1 border-b-2 border-primary-100 px-1.5 pb-1.5 text-sm font-bold text-primary-700';
+const CARD = 'flex min-h-0 min-w-0 flex-col overflow-hidden p-0!';
+const BODY = 'flex min-h-0 flex-1 flex-col px-2.5 pb-2 sm:px-4 sm:pb-3 short:pb-2';
+const BAND = 'on-primary flex shrink-0 items-center gap-1 px-4 py-1.5 text-sm font-bold text-white sm:px-5.5';
 const CELL = 'w-7.5 shrink-0 text-right tabular-nums';
 const WIDE_CELL = 'w-13 shrink-0 text-right tabular-nums';
+
+// The heading of a card, in the colours of the team it is about.
+function Band({ look, children }) {
+  return (
+    <div className={BAND} style={{ background: `linear-gradient(to right, ${look.deep}, ${look.colour})` }}>
+      {children}
+    </div>
+  );
+}
+
 const rate = (value, digits) => (value === null ? '–' : value.toFixed(digits));
 
 // The best figure hangs on a dark plate, like a number on the scoreboard.
@@ -42,10 +55,13 @@ function RunBar({ runs, boundaryRuns, most }) {
   );
 }
 
-function BatterRow({ row, most }) {
+function BatterRow({ row, most, look }) {
   const { player, runs, balls, fours, sixes, strikeRate, howOut, fall, atCrease, onStrike, waiting } = row;
   return (
     <li className={`relative flex items-center gap-1 border-b-4 border-zinc-100 px-1.5 ${atCrease ? 'bg-primary-50' : ''}`}>
+      <span aria-hidden="true" className={`mr-1.5 grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold text-white max-sm:hidden ${waiting ? 'opacity-45' : ''}`} style={{ background: look.colour }}>
+        {initials(player.name)}
+      </span>
       <div className="flex min-w-0 flex-1 flex-col xl:flex-row xl:items-center xl:gap-3">
         <span className={`flex min-w-0 items-center gap-2 leading-tight xl:flex-1 ${waiting ? 'font-medium text-zinc-600' : 'font-bold text-ink-950'}`}>
           {onStrike && <span title="On strike" className="size-2 shrink-0 rounded-full bg-highlight-400 ring-2 ring-ink-950" />}
@@ -100,18 +116,20 @@ function Total({ innings }) {
   );
 }
 
-function BattingCard({ innings, team, header, className = '' }) {
+function BattingCard({ innings, team, opponent, header, className = '' }) {
   const oneLine = useMediaQuery('(min-width: 80rem)');
   const isShort = useMediaQuery('(max-height: 40rem)');
+  const look = teamLook(team, opponent);
   const most = Math.max(1, ...innings.batting.map(({ runs = 0 }) => runs));
   return (
     <Card aria-label={`${team.name} batting`} className={`${CARD} ${className}`}>
       <h2 className="sr-only">{team.name} batting</h2>
-      <div className={HEADINGS}>
-        <div className="flex min-w-0 flex-1 flex-wrap items-end gap-x-4 gap-y-1.5">
+      <Band look={look}>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <Crest team={team} opponent={opponent} className="h-10 max-md:hidden xl:max-2xl:hidden" />
           {header}
-          <span aria-hidden="true" className="flex items-center gap-1.5 text-xs font-semibold text-zinc-600 max-md:hidden">
-            <span className="h-1.5 w-4 rounded-full bg-highlight-400" /> fours and sixes
+          <span aria-hidden="true" className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 max-md:hidden">
+            <span className="h-1.5 w-4 rounded-full bg-highlight-400" /> 4s and 6s
             <span className="ml-1.5 h-1.5 w-4 rounded-full bg-primary-500" /> run
           </span>
         </div>
@@ -124,16 +142,18 @@ function BattingCard({ innings, team, header, className = '' }) {
             <abbr title="Strike rate" className={`${WIDE_CELL} no-underline max-sm:hidden`}>SR</abbr>
           </>
         )}
+      </Band>
+      <div className={BODY}>
+        <PagedList
+          key={`${innings.side}-${innings.superOver}`}
+          label={`${team.name} batters`}
+          items={innings.batting}
+          row={oneLine ? 2.25 : isShort ? 2.625 : 2.875}
+          maxRow={3.25}
+          action={innings.started && <Total innings={innings} />}
+          renderItem={(row) => <BatterRow key={row.playerId} row={row} most={most} look={look} />}
+        />
       </div>
-      <PagedList
-        key={`${innings.side}-${innings.superOver}`}
-        label={`${team.name} batters`}
-        items={innings.batting}
-        row={oneLine ? 2.25 : isShort ? 2.625 : 2.875}
-        maxRow={3.25}
-        action={innings.started && <Total innings={innings} />}
-        renderItem={(row) => <BatterRow key={row.playerId} row={row} most={most} />}
-      />
     </Card>
   );
 }
@@ -157,11 +177,12 @@ function BowlerRow({ row }) {
 }
 
 // header: above the figures. switcher: in place of the heading.
-function BowlingCard({ innings, team, header, switcher, className = '' }) {
+function BowlingCard({ innings, team, opponent, header, switcher, className = '' }) {
   return (
     <Card aria-label={`${team.name} bowling`} className={`${CARD} ${className}`}>
-      {header && <div className="mb-2 shrink-0">{header}</div>}
-      <div className={HEADINGS}>
+      {header && <div className="shrink-0 px-2.5 py-2">{header}</div>}
+      <Band look={teamLook(team, opponent)}>
+        {!switcher && <Crest team={team} opponent={opponent} className="mr-1.5 h-7" />}
         <h2 className={switcher ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{team.shortName} bowling</h2>
         {switcher && <div className="min-w-0 flex-1">{switcher}</div>}
         <abbr title="Overs" className={`${CELL} no-underline`}>O</abbr>
@@ -169,16 +190,18 @@ function BowlingCard({ innings, team, header, switcher, className = '' }) {
         <abbr title="Runs" className={`${CELL} no-underline`}>R</abbr>
         <abbr title="Wickets" className="w-10 shrink-0 pr-1 text-right no-underline">W</abbr>
         <abbr title="Runs an over" className={`${WIDE_CELL} no-underline`}>Econ</abbr>
+      </Band>
+      <div className={BODY}>
+        {innings.bowling.length === 0 && <p className="py-3 text-zinc-600">No one has bowled yet</p>}
+        <PagedList
+          key={`${innings.side}-${innings.superOver}`}
+          label={`${team.name} bowlers`}
+          items={innings.bowling}
+          row={2.25}
+          maxRow={3}
+          renderItem={(row) => <BowlerRow key={row.playerId} row={row} />}
+        />
       </div>
-      {innings.bowling.length === 0 && <p className="py-3 text-zinc-600">No one has bowled yet</p>}
-      <PagedList
-        key={`${innings.side}-${innings.superOver}`}
-        label={`${team.name} bowlers`}
-        items={innings.bowling}
-        row={2.25}
-        maxRow={3}
-        renderItem={(row) => <BowlerRow key={row.playerId} row={row} />}
-      />
     </Card>
   );
 }
@@ -215,22 +238,25 @@ function OverRow({ over }) {
 }
 
 // Newest over first, as that is the one people look for.
-function OversCard({ innings, header, className = '' }) {
+function OversCard({ innings, team, opponent, header, switcher, className = '' }) {
   return (
     <Card aria-label="Over by over" className={`${CARD} ${className}`}>
-      <div className={HEADINGS}>
-        <h2 className={header ? 'sr-only' : ''}>Over by over</h2>
-        {header}
+      {header && <div className="shrink-0 px-2.5 py-2">{header}</div>}
+      <Band look={teamLook(team, opponent)}>
+        <h2 className={switcher ? 'sr-only' : 'py-1'}>Over by over</h2>
+        {switcher}
+      </Band>
+      <div className={BODY}>
+        {innings.overs.length === 0 && <p className="py-3 text-zinc-600">No overs yet</p>}
+        <PagedList
+          key={`${innings.side}-${innings.superOver}`}
+          label="Overs"
+          items={innings.overs.toReversed()}
+          row={3.5}
+          maxRow={4}
+          renderItem={(over) => <OverRow key={over.number} over={over} />}
+        />
       </div>
-      {innings.overs.length === 0 && <p className="py-3 text-zinc-600">No overs yet</p>}
-      <PagedList
-        key={`${innings.side}-${innings.superOver}`}
-        label="Overs"
-        items={innings.overs.toReversed()}
-        row={3.5}
-        maxRow={4}
-        renderItem={(over) => <OverRow key={over.number} over={over} />}
-      />
     </Card>
   );
 }
@@ -243,10 +269,8 @@ function StandoutsCard({ match, parts }) {
   ]).filter(Boolean);
 
   return (
-    <Card aria-label="Standouts" className={`${CARD} flex-1`}>
-      <div className={HEADINGS}>
-        <h2>Standouts</h2>
-      </div>
+    <Card aria-label="Standouts" className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:px-3 max-sm:py-2">
+      <h2 className="shrink-0 border-b-2 border-primary-100 pb-1.5 text-sm font-bold text-primary-700">Standouts</h2>
       {rows.length === 0 && <p className="py-3 text-zinc-600">No runs or wickets yet</p>}
       <PagedList
         label="Standouts"
@@ -282,7 +306,6 @@ function InningsSwitch({ match, parts, part, index, isLarge, byBowling = false, 
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Tabs
         label="Innings"
-        tone="card"
         items={byBowling ? items.toReversed() : items}
         value={index}
         onChange={(next) => onChange({ part, index: next })}
@@ -292,7 +315,7 @@ function InningsSwitch({ match, parts, part, index, isLarge, byBowling = false, 
           aria-label="Part of the match"
           value={part}
           onChange={(event) => onChange({ part: Number(event.target.value), index: 0 })}
-          className="h-11 shrink-0 rounded-control border border-zinc-300 bg-white px-2.5 font-semibold text-ink-950"
+          className="h-11 shrink-0 rounded-control bg-white px-2.5 font-semibold text-ink-950"
         >
           {parts.map((_, number) => (
             <option key={number} value={number}>
@@ -343,6 +366,9 @@ export function Scorecard({ match, path, banner }) {
   const innings = parts[part][index];
   const batting = match[innings.side];
   const bowling = match[otherSide(innings.side)];
+  const lookOf = (side) => (side === 'away' ? match.home : undefined);
+  const battingProps = { innings, team: batting, opponent: lookOf(innings.side) };
+  const bowlingProps = { innings, team: bowling, opponent: lookOf(otherSide(innings.side)) };
   const switchProps = { match, parts, part, index, isLarge, onChange: setChosen };
   const header = <InningsSwitch {...switchProps} />;
 
@@ -354,10 +380,10 @@ export function Scorecard({ match, path, banner }) {
       <>
         {banner}
         <div className="grid min-h-0 flex-1 gap-4 max-xl:grid-rows-[5fr_3fr] xl:grid-cols-[1.6fr_1fr] short:gap-2.5">
-          <BattingCard innings={innings} team={batting} header={header} />
+          <BattingCard {...battingProps} header={header} />
           <div className="flex min-h-0 min-w-0 gap-4 xl:flex-col">
-            {(isTall || side === 'bowling') && <BowlingCard innings={innings} team={bowling} header={switcher} className="flex-1" />}
-            {(isTall || side === 'overs') && <OversCard innings={innings} header={switcher} className="flex-1" />}
+            {(isTall || side === 'bowling') && <BowlingCard {...bowlingProps} header={switcher} className="flex-1" />}
+            {(isTall || side === 'overs') && <OversCard {...bowlingProps} header={switcher} className="flex-1" />}
           </div>
         </div>
       </>
@@ -373,9 +399,9 @@ export function Scorecard({ match, path, banner }) {
           <StandoutsCard match={match} parts={parts} />
         </>
       )}
-      {view === 'batting' && <BattingCard innings={innings} team={batting} header={header} className="flex-1" />}
-      {view === 'bowling' && <BowlingCard innings={innings} team={bowling} switcher={<InningsSwitch {...switchProps} byBowling />} className="flex-1" />}
-      {view === 'overs' && <OversCard innings={innings} header={header} className="flex-1" />}
+      {view === 'batting' && <BattingCard {...battingProps} header={header} className="flex-1" />}
+      {view === 'bowling' && <BowlingCard {...bowlingProps} switcher={<InningsSwitch {...switchProps} byBowling />} className="flex-1" />}
+      {view === 'overs' && <OversCard {...battingProps} switcher={header} className="flex-1" />}
     </>
   );
 }

@@ -9,12 +9,14 @@ import { Button, buttonClass } from '../../components/Button.jsx';
 import { Crest } from '../../components/Crest.jsx';
 import { Page } from '../../components/Page.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
+import { Stage } from '../../components/Stage.jsx';
 import { request } from '../../lib/api.js';
 import { plural } from '../../lib/format.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { resultText, scoreLine, scoreText } from '../matches/score.js';
+import { resultText, scoreLine } from '../matches/score.js';
 import { describeBall, makeBall, PLAIN, withWall } from './ball.js';
+import { BreakPanel } from './BreakPanel.jsx';
 import { FixPanel } from './FixPanel.jsx';
 import { Panel, TileGrid } from './Panel.jsx';
 import { PlayerPanel } from './PlayerPanel.jsx';
@@ -344,18 +346,19 @@ function Console({ match, saved, path, userId, onForget }) {
     const shown = result.winner ? [result.winner] : ['home', 'away'];
     return (
       <Panel title={resultText(result, match)} detail={scoreLine({ ...match, score: state.innings })}>
-        <div className="grid min-h-0 flex-1 place-content-center justify-items-center gap-2 overflow-hidden text-center sm:gap-4">
+        <Stage className="flex-1 gap-2 p-4 sm:gap-5 short:p-2">
           <div className="flex items-center gap-6">
             {shown.map((side) => (
-              <Crest key={side} team={match[side]} opponent={side === 'away' ? match.home : undefined} className="h-20 motion-safe:animate-pop sm:h-32 short:h-16" />
+              <Crest key={side} team={match[side]} opponent={side === 'away' ? match.home : undefined} className="h-20 motion-safe:animate-pop sm:h-36 short:h-16" />
             ))}
           </div>
-          <p className="text-zinc-600">
+          <p className="font-display text-xl leading-tight font-black sm:text-3xl max-sm:short:hidden">{result.winner ? match[result.winner].name : result.type === 'TIE' ? 'All square' : 'No result'}</p>
+          <p className="text-sm text-zinc-200 sm:text-base">
             {nextSuperOver
               ? `One over and two wickets each. ${match[nextSuperOver.side].name} bat first.`
               : 'Made a mistake? Undo takes you back to the last ball.'}
           </p>
-        </div>
+        </Stage>
         {nextSuperOver && (
           <Button variant="accent" onClick={show('super-over')} className="min-h-13 w-full text-lg">
             {result.superOver ? 'Play another super over' : 'Play a super over'}
@@ -371,20 +374,9 @@ function Console({ match, saved, path, userId, onForget }) {
     );
   }
 
-  function inningsBreak() {
-    const first = state.innings[number - 2];
-    return (
-      <Panel title={innings.superOver ? 'Super over, halfway' : 'Innings break'} detail={`${match[first.side].name} made ${scoreText(first)}`}>
-        <p className="font-semibold">
-          {match[batting].name} need {plural(innings.target, 'run')} to win from {plural(rules.oversPerInnings, 'over')}.
-        </p>
-        <div className="mt-auto grid grid-cols-2 gap-2">
-          {undoButton}
-          <Button onClick={show('chase')}>Start the chase</Button>
-        </div>
-      </Panel>
-    );
-  }
+  const inningsBreak = () => (
+    <BreakPanel match={match} first={state.innings[number - 2]} innings={innings} rules={rules} nameOf={nameOf} undoButton={undoButton} onStart={show('chase')} />
+  );
 
   function currentPanel() {
     if (problem) {
@@ -423,9 +415,9 @@ function Console({ match, saved, path, userId, onForget }) {
 
   const canSwap = !problem && !innings.endReason && innings.strikerId && innings.nonStrikerId;
   return frame(
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-4 lg:grid lg:max-h-160 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] lg:grid-rows-[minmax(0,1fr)]">
-      <Scoreboard innings={innings} rules={rules} teamName={match[batting].name} nameOf={nameOf} onSwap={canSwap ? () => record({ type: EVENT.STRIKE_SWAPPED }) : undefined} />
-      <div className="relative flex max-h-160 min-h-0 flex-1 flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-4 lg:grid lg:max-h-190 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <Scoreboard innings={innings} rules={rules} team={match[batting]} opponent={batting === 'away' ? match.home : undefined} nameOf={nameOf} onSwap={canSwap ? () => record({ type: EVENT.STRIKE_SWAPPED }) : undefined} />
+      <div className="relative flex max-h-160 min-h-0 lg:max-h-none flex-1 flex-col gap-2">
         {/* On phones it lies over the scoreboard, so the buttons never move or shrink. */}
         {error && (
           <button type="button" aria-label={`${error} Close this message`} onClick={() => session.fail(null)} className="text-left max-lg:absolute max-lg:inset-x-2 max-lg:bottom-full max-lg:z-10">

@@ -39,7 +39,7 @@ const presentMatch = (match, { userId, isOrganizer }) => ({
 
 // Matches with no day come last, and matches with no time come last on their day.
 const orderOf = ({ playsOn, startsAt }) => `${playsOn ?? '9999'} ${startsAt ?? '99'}`;
-const inPlayingOrder = (a, b) =>
+export const inPlayingOrder = (a, b) =>
   orderOf(a) === orderOf(b) ? a.number - b.number : orderOf(a) < orderOf(b) ? -1 : 1;
 
 export async function listMatches(tournamentId, userId) {

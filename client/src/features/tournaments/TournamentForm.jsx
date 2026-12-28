@@ -1,3 +1,4 @@
+import { Award, BrickWall, Check, CirclePlus, MapPin, SlidersHorizontal, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_POINTS, fieldErrors, RULES_PRESETS, tournamentSchema } from '@cricket/shared';
 import { Button } from '../../components/Button.jsx';
@@ -8,13 +9,10 @@ import { SettingRows } from '../../components/SettingRows.jsx';
 import { TextField } from '../../components/TextField.jsx';
 import { useAction } from '../../lib/useAction.js';
 import { ExtrasRules, FormatRules } from './RulesFields.jsx';
-import { RulesList } from './RulesList.jsx';
+import { PresetPicker } from './PresetPicker.jsx';
+import { TournamentPreview } from './TournamentPreview.jsx';
 import { WallZones } from './WallZones.jsx';
 
-const PRESETS = [
-  { key: 'BOX_CRICKET', label: 'Box cricket', detail: '8 a side, 6 overs' },
-  { key: 'ICC_T20', label: 'Standard T20', detail: '11 a side, 20 overs' },
-];
 const BLANK = {
   name: '',
   venue: '',
@@ -26,17 +24,16 @@ const BLANK = {
 const ADDED_LATER = { extraBowlers: 0, extraBowlerOvers: null };
 // owns: the start of each field name shown on that step.
 const STEPS = [
-  { label: 'Details', owns: ['name', 'venue', 'startsOn'] },
-  { label: 'Format', owns: ['rules.playersPerSide', 'rules.oversPerInnings', 'rules.ballsPerOver', 'rules.maxOversPerBowler', 'rules.extraBowler'] },
-  { label: 'Extras', owns: ['rules.wideRuns', 'rules.noBallRuns', 'rules.wicketPenaltyRuns'] },
-  { label: 'Walls', owns: ['rules.wallZones'] },
-  { label: 'Points', owns: ['points'] },
+  { label: 'Details', icon: Trophy, title: 'Name it and pick a format', owns: ['name', 'venue', 'startsOn'] },
+  { label: 'Format', icon: SlidersHorizontal, title: 'Set the players and overs', owns: ['rules.playersPerSide', 'rules.oversPerInnings', 'rules.ballsPerOver', 'rules.maxOversPerBowler', 'rules.extraBowler'] },
+  { label: 'Extras', icon: CirclePlus, title: 'Decide what extras cost', owns: ['rules.wideRuns', 'rules.noBallRuns', 'rules.wicketPenaltyRuns'] },
+  { label: 'Walls', icon: BrickWall, title: 'Give runs for the walls', owns: ['rules.wallZones'] },
+  { label: 'Points', icon: Award, title: 'Share out the points', owns: ['points'] },
 ];
 const LAST = STEPS.length - 1;
 // Next and Create share a place on screen, so a quick second tap must not create the tournament.
 const DOUBLE_TAP_MS = 400;
 
-const sameRules = (rules, preset) => Object.keys(preset).every((key) => JSON.stringify(rules[key]) === JSON.stringify(preset[key]));
 const hasError = (errors, step) =>
   Object.keys(errors).some((field) => STEPS[step].owns.some((start) => field.startsWith(start)));
 
@@ -45,52 +42,37 @@ function findErrors(values) {
   return result.success ? {} : fieldErrors(result.error);
 }
 
+// The steps as stops along a line. The line is gold up to the current one.
 function StepNav({ step, errors, onGo }) {
   return (
-    <ol className="flex shrink-0 gap-1.5 sm:gap-2">
-      {STEPS.map(({ label }, index) => {
+    <ol className="flex shrink-0">
+      {STEPS.map(({ label, icon: Icon }, index) => {
         const active = index === step;
+        const done = index < step;
         const wrong = hasError(errors, index);
         return (
-          <li key={label} className={active ? 'flex-1 sm:flex-none' : ''}>
+          <li key={label} className="relative flex flex-1 justify-center">
+            {index > 0 && <span aria-hidden="true" className={`absolute top-5 right-1/2 h-1 w-full -translate-y-1/2 ${index <= step ? 'bg-highlight-400' : 'bg-primary-100'}`} />}
             <button
               type="button"
               aria-current={active ? 'step' : undefined}
               aria-label={`${index + 1}. ${label}${wrong ? ', needs fixing' : ''}`}
               onClick={() => onGo(index)}
-              className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control px-3 text-[15px] font-bold transition-colors ${
-                active ? 'w-full bg-primary-600 text-white' : 'bg-primary-50 text-ink-900 hover:bg-primary-100'
-              } ${wrong ? 'ring-2 ring-red-600' : ''}`}
+              className="group relative z-10 flex min-w-11 flex-col items-center gap-1 rounded-lg text-sm leading-tight"
             >
-              <span className={`tabular-nums ${active ? 'text-highlight-400' : 'text-primary-700'}`}>{index + 1}</span>
-              <span className={active ? '' : 'hidden sm:inline'}>{label}</span>
+              <span
+                className={`grid size-10 place-items-center rounded-full ring-4 transition-colors ${
+                  active ? 'bg-primary-600 text-highlight-400' : done ? 'bg-highlight-400 text-ink-950' : 'bg-primary-100 text-primary-700 group-hover:bg-primary-200'
+                } ${wrong ? 'ring-red-600' : 'ring-white'}`}
+              >
+                {done && !wrong ? <Check size={19} strokeWidth={3} aria-hidden="true" /> : <Icon size={19} aria-hidden="true" />}
+              </span>
+              <span className={active ? 'font-extrabold text-ink-950' : 'font-semibold text-zinc-600'}>{label}</span>
             </button>
           </li>
         );
       })}
     </ol>
-  );
-}
-
-function PresetPicker({ rules, onPick }) {
-  return (
-    <div className="mb-1 grid grid-cols-2 gap-2 sm:gap-3">
-      {PRESETS.map(({ key, label, detail }) => {
-        const selected = sameRules(rules, RULES_PRESETS[key]);
-        return (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onPick(RULES_PRESETS[key])}
-            className={`rounded-xl px-3 py-1.5 text-left transition-colors sm:px-4 sm:py-2 ${selected ? 'bg-ink-950 text-white' : 'bg-primary-50 text-ink-900 hover:bg-primary-100'}`}
-          >
-            <span className="block font-bold sm:text-lg">{label}</span>
-            <span className="block text-sm">{detail}</span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -164,6 +146,7 @@ export function TournamentForm({ initial, submitLabel, onSubmit }) {
     <div className="flex min-h-0 flex-1 gap-5">
       <Card as="form" noValidate onSubmit={submit} className="flex min-w-0 flex-1 flex-col">
         <StepNav step={step} errors={errors} onGo={goTo} />
+        <h2 className="mt-4 shrink-0 font-display text-2xl leading-tight font-black text-ink-950 max-sm:hidden short:hidden">{STEPS[step].title}</h2>
         <div
           ref={panel}
           tabIndex={-1}
@@ -172,18 +155,16 @@ export function TournamentForm({ initial, submitLabel, onSubmit }) {
           className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2 outline-none sm:py-4"
         >
           {step === 0 && (
-            <div className="space-y-2 sm:space-y-4">
-              <TextField label="Tournament name" value={values.name} error={errors.name} onChange={({ target }) => set({ name: target.value })} />
-              <TextField label="Ground (optional)" value={values.venue} error={errors.venue} onChange={({ target }) => set({ venue: target.value })} />
-              <TextField label="First day (optional)" type="date" value={values.startsOn ?? ''} error={errors.startsOn} onChange={({ target }) => set({ startsOn: target.value || null })} />
+            <div className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-4 short:gap-2">
+              <TextField label="Tournament name" icon={Trophy} placeholder="Sunday Smash Cup" value={values.name} error={errors.name} onChange={({ target }) => set({ name: target.value })} />
+              <div className="grid grid-cols-2 items-start gap-2 sm:gap-4">
+                <TextField label="Ground (optional)" icon={MapPin} value={values.venue} error={errors.venue} onChange={({ target }) => set({ venue: target.value })} />
+                <TextField label="First day (optional)" type="date" value={values.startsOn ?? ''} error={errors.startsOn} onChange={({ target }) => set({ startsOn: target.value || null })} />
+              </div>
+              <PresetPicker rules={values.rules} onPick={(rules) => set({ rules })} />
             </div>
           )}
-          {step === 1 && (
-            <>
-              <PresetPicker rules={values.rules} onPick={(rules) => set({ rules })} />
-              <FormatRules {...rulesProps} />
-            </>
-          )}
+          {step === 1 && <FormatRules {...rulesProps} />}
           {step === 2 && <ExtrasRules {...rulesProps} />}
           {step === 3 && (
             <WallZones
@@ -216,11 +197,7 @@ export function TournamentForm({ initial, submitLabel, onSubmit }) {
         </div>
       </Card>
 
-      <Card as="aside" className="hidden w-80 shrink-0 flex-col xl:flex">
-        <h2 className="text-lg font-extrabold text-ink-950">How you’ll play</h2>
-        <p className="mt-1 mb-2 text-sm text-zinc-600">Captains see this before they enter a team.</p>
-        <RulesList rules={{ ...values.rules, wallZones: values.rules.wallZones.filter((wall) => wall.label.trim()) }} />
-      </Card>
+      <TournamentPreview values={values} />
     </div>
   );
 }

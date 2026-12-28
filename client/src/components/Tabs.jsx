@@ -10,8 +10,10 @@ const TONES = {
 // items: [{ key, label, count }]
 export function Tabs({ label, items, value, onChange, tone = 'panel', className = '' }) {
   const colours = TONES[tone];
+  // Five or more only fit a phone when they sit closer together.
+  const isTight = items.length > 4;
   return (
-    <nav aria-label={label} className={`flex w-fit max-w-full shrink-0 gap-1 rounded-xl p-1 ${colours.bar} ${className}`}>
+    <nav aria-label={label} className={`flex w-fit max-w-full shrink-0 gap-1 rounded-xl p-1 ${isTight ? 'max-sm:gap-0.5' : ''} ${colours.bar} ${className}`}>
       {items.map((item) => {
         const active = item.key === value;
         return (
@@ -20,7 +22,7 @@ export function Tabs({ label, items, value, onChange, tone = 'panel', className 
             type="button"
             aria-current={active ? 'true' : undefined}
             onClick={() => onChange(item.key)}
-            className={`flex min-h-10 min-w-12 items-center justify-center gap-2 rounded-lg px-2.5 text-[15px] font-bold transition-colors sm:px-5 ${active ? colours.active : colours.idle}`}
+            className={`flex min-h-10 min-w-12 items-center justify-center gap-2 rounded-lg px-2.5 text-[15px] font-bold transition-colors sm:px-5 ${isTight ? 'max-sm:px-1.5 max-sm:text-sm' : ''} ${active ? colours.active : colours.idle}`}
           >
             <span className="truncate">{item.label}</span>
             {item.count > 0 && <span className={`text-sm tabular-nums max-sm:hidden ${active ? '' : colours.count}`}>{item.count}</span>}

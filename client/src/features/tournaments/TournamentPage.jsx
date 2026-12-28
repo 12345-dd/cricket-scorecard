@@ -12,6 +12,7 @@ import { TeamsTab } from '../teams/TeamsTab.jsx';
 import { FixturesTab } from '../matches/FixturesTab.jsx';
 import { InviteTab } from './InviteTab.jsx';
 import { RulesList } from './RulesList.jsx';
+import { TableTab } from './TableTab.jsx';
 
 export function TournamentPage() {
   const { tournamentId } = useParams();
@@ -31,6 +32,7 @@ export function TournamentPage() {
   const { tournament, teams, isOrganizer, matchCount } = data;
   const tabs = [
     { key: 'fixtures', label: 'Fixtures', count: matchCount },
+    { key: 'table', label: 'Table' },
     { key: 'teams', label: 'Teams', count: teams.length },
     isOrganizer && { key: 'invite', label: 'Invite' },
     { key: 'rules', label: 'Rules' },
@@ -67,6 +69,7 @@ export function TournamentPage() {
         />
       )}
       {tab === 'fixtures' && <FixturesTab tournament={tournament} teams={teams} isOrganizer={isOrganizer} onChanged={reload} />}
+      {tab === 'table' && <TableTab tournament={tournament} />}
       {tab === 'invite' && <InviteTab data={data} onChanged={reload} />}
       {tab === 'rules' && (
         <section aria-label="Rules" className="flex min-h-0 flex-1 flex-col">

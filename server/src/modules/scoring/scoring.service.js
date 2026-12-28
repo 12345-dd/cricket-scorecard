@@ -6,9 +6,11 @@ import { MatchEvent } from './match-event.model.js';
 const { LIVE, TOSS } = MATCH_STATUS;
 const ATTEMPTS = 3;
 
+const toEntry = ({ clientEventId, seq, innings, event }) => ({ id: clientEventId, seq, innings, event });
+
 async function loadLog(matchId) {
   const entries = await MatchEvent.find({ matchId }).sort({ seq: 1 }).lean();
-  return entries.map(({ clientEventId, seq, innings, event }) => ({ id: clientEventId, seq, innings, event }));
+  return entries.map(toEntry);
 }
 
 const lastSeqOf = (log) => log.at(-1)?.seq ?? 0;
@@ -33,6 +35,15 @@ export async function getScoring(match) {
   // Catches up if the server stopped between saving a ball and its summary.
   if (match.lastSeq < summary.lastSeq) await saveSummary(match._id, summary);
   return { ...summary, log };
+}
+
+// Works out many matches at once: [{ match, innings, result }]. Leaves out any that turn out to be unfinished.
+export async function computeFinished(matches) {
+  const entries = await MatchEvent.find({ matchId: { $in: matches.map(({ _id }) => _id) } }).sort({ seq: 1 }).lean();
+  const logs = Map.groupBy(entries, ({ matchId }) => matchId.toString());
+  return matches
+    .map((match) => ({ match, ...computeMatch(setupOf(match), (logs.get(match.id) ?? []).map(toEntry)) }))
+    .filter(({ result }) => result);
 }
 
 function extend(match, log, added) {
