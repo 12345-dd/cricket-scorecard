@@ -1,4 +1,4 @@
-import { Coins, Pencil, Share2, SquarePen, Trash2 } from 'lucide-react';
+import { CloudRain, Coins, Pencil, RotateCcw, Share2, SquarePen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { FINAL_STAGE, MATCH_STATUS, stageLabel } from '@cricket/shared';
@@ -28,6 +28,7 @@ function headline(match) {
 
 function subline(match) {
   if (match.stage === FINAL_STAGE && match.result?.winner) return `Champions of ${match.tournament.name}`;
+  if (match.isAbandoned) return 'Called off before the start';
   if (match.result) return tossSummary(match);
   return match.scorer ? `Scorer: ${match.scorer.name}` : 'No scorer yet';
 }
@@ -52,6 +53,11 @@ export function MatchPage() {
   const remove = useAction(async () => {
     await request('DELETE', path);
     navigate(fixtures, { replace: true });
+  });
+
+  const abandon = useAction(async (isOff) => {
+    await request(isOff ? 'PUT' : 'DELETE', `${path}/abandoned`);
+    await reload();
   });
 
   const back = { to: fixtures, label: 'Back to the fixtures' };
@@ -104,6 +110,20 @@ export function MatchPage() {
                   Start toss
                 </Button>
               )}
+              {beforeFirstBall && (
+                <IconButton
+                  icon={CloudRain}
+                  label="Abandon match"
+                  disabled={abandon.busy}
+                  onClick={() => window.confirm(`Abandon this match without playing it? ${match.stage ? 'The team placed higher goes through.' : 'Both teams share the points.'} To play it on another day, change its day instead.`) && abandon.run(true)}
+                />
+              )}
+              {match.isAbandoned && (
+                <Button variant="accent" disabled={abandon.busy} onClick={() => abandon.run(false)} className="max-sm:px-3.5">
+                  <RotateCcw size={18} aria-hidden="true" />
+                  Play it after all
+                </Button>
+              )}
               {beforeFirstBall && match.toss && <IconButton icon={Coins} label="Change the toss or sides" onClick={() => setMode('toss')} />}
               {match.toss && !match.result && (
                 <Link to={`${path}/score`} className={`${buttonClass('accent')} max-sm:px-3.5`}>
@@ -115,12 +135,12 @@ export function MatchPage() {
                   Super over
                 </Link>
               )}
-              {match.result && <IconButton icon={SquarePen} label="Correct the score" onClick={() => navigate(`${path}/score`)} />}
+              {match.result && !match.isAbandoned && <IconButton icon={SquarePen} label="Correct the score" onClick={() => navigate(`${path}/score`)} />}
             </>
           )
         }
       />
-      <FormError>{(openEdit.error ?? remove.error ?? error)?.message}</FormError>
+      <FormError>{(openEdit.error ?? remove.error ?? abandon.error ?? error)?.message}</FormError>
     </>
   );
 

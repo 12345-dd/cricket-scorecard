@@ -30,19 +30,22 @@ const saveSummary = (matchId, summary) =>
 
 export async function getScoring(match) {
   const log = await loadLog(match._id);
-  if (!match.toss) return { status: match.status, lastSeq: lastSeqOf(log), result: null, score: [], log };
+  if (!match.toss || match.abandoned) return { status: match.status, lastSeq: lastSeqOf(log), result: match.result, score: [], log };
   const summary = summarize(computeMatch(setupOf(match), log), lastSeqOf(log));
   // Catches up if the server stopped between saving a ball and its summary.
   if (match.lastSeq < summary.lastSeq) await saveSummary(match._id, summary);
   return { ...summary, log };
 }
 
-// Works out many matches at once: [{ match, innings, result }]. Leaves out any that turn out to be unfinished.
+// Works out many matches at once: [{ match, innings, result }]. innings is empty if nobody batted. Leaves out any that turn out to be unfinished.
 export async function computeFinished(matches) {
   const entries = await MatchEvent.find({ matchId: { $in: matches.map(({ _id }) => _id) } }).sort({ seq: 1 }).lean();
   const logs = Map.groupBy(entries, ({ matchId }) => matchId.toString());
   return matches
-    .map((match) => ({ match, ...computeMatch(setupOf(match), (logs.get(match.id) ?? []).map(toEntry)) }))
+    .map((match) => ({
+      match,
+      ...(match.abandoned ? { innings: [], result: match.result } : computeMatch(setupOf(match), (logs.get(match.id) ?? []).map(toEntry))),
+    }))
     .filter(({ result }) => result);
 }
 
@@ -59,6 +62,7 @@ function extend(match, log, added) {
 export async function addEntries(matchId, userId, entries) {
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const [match, log] = await Promise.all([Match.findById(matchId), loadLog(matchId)]);
+    if (match?.abandoned) throw new AppError(409, 'MATCH_ABANDONED', 'This match was abandoned. Put it back in the fixtures to score it');
     if (!match?.toss) throw new AppError(409, 'TOSS_NEEDED', 'Record the toss before scoring');
 
     const saved = new Map(log.map((entry) => [entry.id, entry]));

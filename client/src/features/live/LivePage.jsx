@@ -11,7 +11,7 @@ import { matchTime, plural } from '../../lib/format.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { MatchBanner } from '../matches/MatchBanner.jsx';
-import { resultText, scoreText, tossSummary } from '../matches/score.js';
+import { methodText, resultText, scoreText, tossSummary } from '../matches/score.js';
 import { InningsCards, StandoutsCard, useIsLarge } from '../matches/Scorecard.jsx';
 import { buildScorecard } from '../matches/scorecard.js';
 import { ShareDialog } from '../matches/ShareDialog.jsx';
@@ -46,7 +46,7 @@ function headline(match, innings) {
   if (match.result) return resultText(match.result, match);
   if (!innings) return match.toss ? tossSummary(match) : 'Waiting for the toss';
   const team = match[innings.side].shortName;
-  if (innings.target) return `${team} need ${plural(innings.runsNeeded, 'run')} from ${plural(innings.ballsRemaining, 'ball')}`;
+  if (innings.target) return `${team} need ${plural(innings.runsNeeded, 'run')} from ${plural(innings.ballsRemaining, 'ball')}${methodText(innings.revised)}`;
   if (innings.superOver) return `Super over: ${team} are batting`;
   return tossSummary(match);
 }
@@ -63,7 +63,7 @@ function Waiting({ match }) {
   const facts = [plural(rules.oversPerInnings, 'over'), `${rules.playersPerSide} a side`, match.tournament.venue].filter(Boolean);
   return (
     <Stage className="flex-1 gap-4 px-5 py-4 short:gap-2.5">
-      <h2 className="font-display text-3xl leading-tight font-black sm:text-5xl short:text-2xl">{match.playsOn ? 'See you at the ground' : 'Day to be announced'}</h2>
+      <h2 className="font-display text-3xl leading-tight font-black sm:text-5xl short:text-2xl">{match.isAbandoned ? 'Match abandoned' : match.playsOn ? 'See you at the ground' : 'Day to be announced'}</h2>
       {match.playsOn && <p className="text-lg font-extrabold text-highlight-400 sm:text-2xl">{matchTime(match)}</p>}
       <ul className="flex max-w-full flex-wrap justify-center gap-2">
         {facts.map((fact) => (
@@ -72,7 +72,7 @@ function Waiting({ match }) {
           </li>
         ))}
       </ul>
-      <p className="max-w-md text-zinc-200">Keep this page open. The score starts here by itself.</p>
+      <p className="max-w-md text-zinc-200">{match.isAbandoned ? 'It was called off before a ball was bowled, so there is no result.' : 'Keep this page open. The score starts here by itself.'}</p>
     </Stage>
   );
 }

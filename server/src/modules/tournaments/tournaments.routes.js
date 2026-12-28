@@ -7,6 +7,7 @@ import { syncIfNew, syncTournament } from './progress.service.js';
 import { removeScorer } from './scorers.service.js';
 import {
   createTournament,
+  deleteTournament,
   getTournament,
   listMyTournaments,
   resetRegistrationLink,
@@ -15,7 +16,7 @@ import {
   updateTournament,
 } from './tournaments.service.js';
 
-export function createTournamentsRouter() {
+export function createTournamentsRouter({ publish }) {
   const router = Router();
   const organizerOnly = requireTournamentRole(ROLE.ORGANIZER);
 
@@ -37,6 +38,12 @@ export function createTournamentsRouter() {
     const tournament = await updateTournament(req.params.tournamentId, req.body);
     await syncTournament(req.params.tournamentId);
     res.json({ tournament });
+  });
+
+  router.delete('/:tournamentId', organizerOnly, async (req, res) => {
+    const matchIds = await deleteTournament(req.params.tournamentId);
+    matchIds.forEach((matchId) => publish(matchId, 'match:changed'));
+    res.status(204).end();
   });
 
   router.put(

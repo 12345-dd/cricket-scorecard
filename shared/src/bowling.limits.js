@@ -7,6 +7,12 @@ export const extraOversRule = ({ maxOversPerBowler, extraBowlers = 0, extraBowle
     ? { bowlers: extraBowlers, overs: extraBowlerOvers }
     : null;
 
+// The rules once an innings is cut to this many overs. Each bowler's limit shrinks in step.
+export function withOvers(rules, overs) {
+  const inStep = (limit) => (limit === null || limit === undefined ? limit : Math.ceil((limit * overs) / rules.oversPerInnings));
+  return { ...rules, oversPerInnings: overs, maxOversPerBowler: inStep(rules.maxOversPerBowler), extraBowlerOvers: inStep(rules.extraBowlerOvers) };
+}
+
 // The most overs this many players can bowl between them.
 export function bowlingCapacity(rules, players) {
   if (rules.maxOversPerBowler === null) return Infinity;

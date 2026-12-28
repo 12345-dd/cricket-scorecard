@@ -12,7 +12,7 @@ const idsOf = (picks) => picks.map(({ playerId }) => playerId.toString());
 // Finished matches with what everyone did in them: [{ match, result, lines }].
 // Worked out from the scoring logs each time, so corrections to old matches always count.
 async function finishedLines(filter) {
-  const matches = await Match.find({ ...filter, status: MATCH_STATUS.COMPLETED });
+  const matches = await Match.find({ ...filter, status: MATCH_STATUS.COMPLETED, abandoned: { $ne: true } });
   return (await computeFinished(matches)).map(({ match, innings, result }) => ({
     match, result, lines: matchLines({ home: idsOf(match.home), away: idsOf(match.away) }, innings),
   }));

@@ -13,7 +13,7 @@ import { syncTournament } from '../tournaments/progress.service.js';
 import { openTournament } from '../tournaments/tournaments.service.js';
 import { Match } from './match.model.js';
 import {
-  clearToss, countMissing, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, listMatches, listMyMatches, recordToss, updateMatch,
+  abandonMatch, clearToss, countMissing, createFixtures, deleteMatch, deleteUnplayedMatches, getMatch, listMatches, listMyMatches, recordToss, restoreMatch, updateMatch,
 } from './matches.service.js';
 
 // Finds the match inside this tournament, for its scorer or the organizer.
@@ -88,6 +88,20 @@ export function createMatchesRouter({ publish }) {
 
   router.delete('/:matchId/toss', loadScoredMatch, async (req, res) => {
     await clearToss(req.match);
+    publish(req.match.id, 'match:changed');
+    res.status(204).end();
+  });
+
+  router.put('/:matchId/abandoned', loadScoredMatch, async (req, res) => {
+    await abandonMatch(req.match);
+    await syncTournament(req.match.tournamentId);
+    publish(req.match.id, 'match:changed');
+    res.status(204).end();
+  });
+
+  router.delete('/:matchId/abandoned', loadScoredMatch, async (req, res) => {
+    await restoreMatch(req.match);
+    await syncTournament(req.match.tournamentId);
     publish(req.match.id, 'match:changed');
     res.status(204).end();
   });

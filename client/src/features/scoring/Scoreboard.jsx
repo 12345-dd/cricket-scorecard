@@ -4,6 +4,7 @@ import { BigScore } from '../../components/BigScore.jsx';
 import { PlayerBadge } from '../../components/PlayerBadge.jsx';
 import { plural } from '../../lib/format.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
+import { methodText } from '../matches/score.js';
 import { ballLabel, describeBall } from './ball.js';
 import { Ground } from './Ground.jsx';
 
@@ -19,7 +20,7 @@ function SwapButton({ onSwap, className }) {
   );
 }
 
-const Chase = ({ runsNeeded, ballsRemaining }) => `Needs ${plural(runsNeeded, 'run')} from ${plural(ballsRemaining, 'ball')}`;
+const Chase = ({ runsNeeded, ballsRemaining, revised }) => `Needs ${plural(runsNeeded, 'run')} from ${plural(ballsRemaining, 'ball')}${methodText(revised)}`;
 
 function Overs({ innings, rules }) {
   return (

@@ -1,11 +1,11 @@
-import { CirclePlus, CircleSlash, CloudOff, CloudUpload, LogOut, Pencil, RefreshCw, Trophy, Undo2, UserX } from 'lucide-react';
+import { CirclePlus, CircleSlash, CloudOff, CloudRain, CloudUpload, LogOut, Pencil, RefreshCw, Trophy, Undo2, UserX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import {
   bowlerProblem, chaseSetup, computeMatch, EVENT, FINAL_STAGE, formatOvers, INNINGS_END, isExtraOver, MATCH_STATUS, previewRevision, SIDE,
   superOverRules,
 } from '@cricket/shared';
-import { Button, buttonClass } from '../../components/Button.jsx';
+import { Button, buttonClass, IconButton } from '../../components/Button.jsx';
 import { Crest } from '../../components/Crest.jsx';
 import { Page } from '../../components/Page.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
@@ -24,6 +24,7 @@ import { PlayerPanel } from './PlayerPanel.jsx';
 import { ProblemPanel } from './ProblemPanel.jsx';
 import { PadFooter, RunPad } from './RunPad.jsx';
 import { createSaver } from './savedMatches.js';
+import { FewerOversPanel, RainPanel } from './RainPanel.jsx';
 import { Scoreboard } from './Scoreboard.jsx';
 import { createScoringSession, replaceBall } from './session.js';
 import { useScoringMatch } from './useScoringMatch.js';
@@ -102,8 +103,8 @@ function Console({ match, saved, path, userId, onForget }) {
   const nameOf = (id) => names.get(id);
 
   const title = `${match.home.shortName} v ${match.away.shortName}`;
-  const frame = (children) => (
-    <Page title={title} back={{ to: path, label: 'Back to the match' }} status={!problem && <SaveStatus unsaved={unsaved} offline={offline} isKept={isKept} />}>
+  const frame = (children, tools) => (
+    <Page title={title} back={{ to: path, label: 'Back to the match' }} status={!problem && <><SaveStatus unsaved={unsaved} offline={offline} isKept={isKept} />{tools}</>}>
       {children}
     </Page>
   );
@@ -113,7 +114,9 @@ function Console({ match, saved, path, userId, onForget }) {
   const isStarting = open?.name === 'super-over' && Boolean(state.nextSuperOver);
   const number = state.innings.length + (isStarting ? 1 : 0);
   const innings = isStarting ? state.nextSuperOver : state.innings[number - 1];
-  const rules = innings.superOver ? superOverRules(match.rules) : match.rules;
+  const fullRules = innings.superOver ? superOverRules(match.rules) : match.rules;
+  // Rain can cut the overs.
+  const rules = { ...fullRules, ...innings.limits };
   const isChase = number % 2 === 0;
   const batting = innings.side;
   const bowling = other(batting);
@@ -159,7 +162,7 @@ function Console({ match, saved, path, userId, onForget }) {
 
   function fixBall(ballId, ball) {
     const setup = {
-      rules,
+      rules: fullRules,
       battingLineup: match.sides[batting].map(({ id }) => id),
       bowlingLineup: match.sides[bowling].map(({ id }) => id),
       ...(isChase && chaseSetup(state.innings[number - 2])),
@@ -281,6 +284,18 @@ function Console({ match, saved, path, userId, onForget }) {
       />
     ),
     bowler: bowlerPanel,
+    rain: () => (
+      <RainPanel innings={innings} batting={match[batting]} bowling={match[bowling]} isPlayoff={Boolean(match.stage)} onFewer={show('fewer-overs')} onRecord={record} onBack={close} />
+    ),
+    'fewer-overs': () => (
+      <FewerOversPanel
+        innings={innings}
+        ballsPerOver={rules.ballsPerOver}
+        preview={(event) => computeMatch(setupOf(match), [...log, { id: 'preview', seq: (log.at(-1)?.seq ?? 0) + 1, innings: number, event }]).innings[number - 1]}
+        onRecord={record}
+        onBack={show('rain')}
+      />
+    ),
     more: () => (
       <Panel title="More" onBack={close}>
         <TileGrid
@@ -296,14 +311,16 @@ function Console({ match, saved, path, userId, onForget }) {
               onClick: () => window.confirm(`${nameOf(innings.nonStrikerId)} is run out by the bowler?`) && record({ type: EVENT.NON_STRIKER_RUN_OUT }),
             },
             { key: 'penalty', label: 'Penalty runs', icon: CirclePlus, onClick: show('penalty') },
-            {
-              key: 'abandon',
-              icon: CircleSlash,
-              label: innings.superOver ? 'Stop the super over' : 'Abandon match',
-              onClick: () =>
-                window.confirm(innings.superOver ? `Stop the super over? ${match.stage ? 'The team placed higher goes through.' : 'The match stays tied.'}` : 'Abandon the match with no result?') &&
-                record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED }),
-            },
+            innings.superOver
+              ? {
+                  key: 'stop',
+                  icon: CircleSlash,
+                  label: 'Stop the super over',
+                  onClick: () =>
+                    window.confirm(`Stop the super over? ${match.stage ? 'The team placed higher goes through.' : 'The match stays tied.'}`) &&
+                    record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED }),
+                }
+              : { key: 'rain', label: 'Rain, DLS or abandon', icon: CloudRain, onClick: show('rain') },
           ]}
         />
       </Panel>
@@ -415,6 +432,8 @@ function Console({ match, saved, path, userId, onForget }) {
       );
     }
     if (state.status === MATCH_STATUS.COMPLETED && !isStarting) return finished();
+    // Rain can come at any time, even while someone is being chosen.
+    if (['rain', 'fewer-overs'].includes(open?.name)) return PANELS[open.name]();
     if (isChase && innings.batters.length === 0 && open?.name !== 'chase') return inningsBreak();
     if (innings.needsBatter) return batterPanel();
     if (innings.needsBowler) return bowlerPanel();
@@ -432,6 +451,7 @@ function Console({ match, saved, path, userId, onForget }) {
     );
   }
 
+  const canRain = !problem && state.status !== MATCH_STATUS.COMPLETED && !innings.superOver;
   const canSwap = !problem && !innings.endReason && innings.strikerId && innings.nonStrikerId;
   return frame(
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-4 lg:grid lg:max-h-190 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] lg:grid-rows-[minmax(0,1fr)]">
@@ -446,6 +466,7 @@ function Console({ match, saved, path, userId, onForget }) {
         {currentPanel()}
       </div>
     </div>,
+    canRain && <IconButton icon={CloudRain} label="Rain, DLS or abandon" onClick={show('rain')} />,
   );
 }
 
@@ -464,6 +485,6 @@ export function ScoringPage() {
       </Page>
     );
   }
-  if (!(saved?.unsent > 0) && (!match.toss || !match.canScore)) return <Navigate to={path} replace />;
+  if (!(saved?.unsent > 0) && (!match.toss || !match.canScore || match.isAbandoned)) return <Navigate to={path} replace />;
   return <Console key={attempt} match={match} saved={saved} path={path} userId={user.id} onForget={() => startAgain({ forget: true })} />;
 }

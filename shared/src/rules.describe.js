@@ -49,6 +49,7 @@ export function ruleBoard({ rules, points, format }) {
         limit === null
           ? { key: 'bowling', value: '–', title: 'No bowling limit', text: 'But never two overs in a row' }
           : { key: 'bowling', value: `${limit}`, title: limit === 1 ? 'Over a bowler' : 'Overs a bowler', text: 'At most, and never two in a row' },
+        { key: 'rain', value: 'DLS', title: 'If it rains', text: 'Overs are cut and the target is worked out again' },
         extra && { key: 'extraBowlers', value: `${extra.overs}`, title: `Overs for ${count(extra.bowlers, 'bowler')}`, text: `${extra.bowlers === 1 ? 'One bowler' : 'Two bowlers'} in each team can bowl this many` },
       ],
     },

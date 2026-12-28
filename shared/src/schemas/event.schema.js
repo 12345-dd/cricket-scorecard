@@ -76,7 +76,14 @@ export const scoringEventSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({
     type: z.literal(EVENT.INNINGS_CLOSED),
-    reason: z.enum([INNINGS_END.NO_BATTERS_LEFT, INNINGS_END.ABANDONED]),
+    reason: z.enum([INNINGS_END.NO_BATTERS_LEFT, INNINGS_END.STOPPED, INNINGS_END.ABANDONED]),
+  }),
+  // Rain takes overs away. overs: how many the innings now has in all.
+  z.strictObject({
+    type: z.literal(EVENT.OVERS_REVISED),
+    overs: z.number().int().min(1).max(50),
+    // The new target, when the umpires set their own. Otherwise it is worked out.
+    target: z.number().int().min(1).max(999).optional(),
   }),
 ]);
 

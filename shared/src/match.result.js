@@ -1,15 +1,18 @@
 import { INNINGS_END } from './events.js';
 
-const NO_RESULT = { type: 'NO_RESULT', winner: null, margin: null };
+export const NO_RESULT = Object.freeze({ type: 'NO_RESULT', winner: null, margin: null });
 
 // What the second innings needs to know about the first.
-export const chaseSetup = (first) => ({
-  target: first.runs + 1,
-  penaltyRuns: first.penaltyRunsConceded,
-});
+// If rain ended the first innings, the second has as many overs as the first had begun.
+export function chaseSetup({ runs, penaltyRunsConceded, resources, limits, endReason, legalBalls, ballsPerOver }) {
+  const overs = endReason === INNINGS_END.STOPPED ? Math.ceil(legalBalls / ballsPerOver) : limits.oversPerInnings;
+  return { target: runs + 1, penaltyRuns: penaltyRunsConceded, overs, firstResources: resources };
+}
 
 // Penalty runs given away by the chasing side are added to the first innings.
-export const finalFirstTotal = (first, second) => first.runs + second.penaltyRunsConceded;
+// After rain, it is the par score: one less than the target.
+export const finalFirstTotal = (first, second) =>
+  second.revised ? second.target - 1 : first.runs + second.penaltyRunsConceded;
 
 // Takes InningsSnapshots. Returns null while the match is still undecided.
 export function computeMatchResult(first, second = null) {
@@ -19,17 +22,23 @@ export function computeMatchResult(first, second = null) {
   if (second?.status !== 'COMPLETED') return null;
 
   const firstTotal = finalFirstTotal(first, second);
+  // Kept with the result, so it can say how the target was set.
+  const method = second.revised && { method: second.revised };
+  if (second.runs > firstTotal && second.endReason === INNINGS_END.STOPPED) {
+    return { type: 'WIN', winner: 'SECOND', margin: { runs: second.runs - firstTotal }, ...method };
+  }
   if (second.runs > firstTotal) {
     return {
+      ...method,
       type: 'WIN',
       winner: 'SECOND',
       margin: { wickets: second.wicketsInHand, ballsRemaining: second.ballsRemaining },
     };
   }
   if (second.runs < firstTotal) {
-    return { type: 'WIN', winner: 'FIRST', margin: { runs: firstTotal - second.runs } };
+    return { type: 'WIN', winner: 'FIRST', margin: { runs: firstTotal - second.runs }, ...method };
   }
-  return { type: 'TIE', winner: null, margin: null };
+  return { type: 'TIE', winner: null, margin: null, ...method };
 }
 
 // Ties and abandoned matches share the points.

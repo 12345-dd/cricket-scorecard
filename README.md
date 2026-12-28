@@ -35,6 +35,14 @@ The app itself opens offline only when built and served over HTTPS (or on localh
 
 Every match has a public page at `/live/<match id>`. Anyone with the link can follow it without an account: score, ball by ball, scorecard, charts and a CSV download. It shows player names, but no accounts, emails or scorers. Share it with the share button on the match.
 
+## Rain
+
+The cloud button on the scoring screen is there at every moment of a match. It can cut the overs, end an innings early, or abandon the match with no result.
+
+Targets follow the Duckworth-Lewis Standard Edition, with the table the ICC publishes (`shared/src/dls.js`). International matches use the newer DLS software, which is not public, so its targets can differ by a few runs. If the umpires agree on another target, the scorer can enter it.
+
+A match that never starts is abandoned from its own page. A tournament can be deleted until its first toss.
+
 ## Player stats
 
 The Stats tab of a tournament ranks its players from finished matches, and its members can see it. Super overs don't count.

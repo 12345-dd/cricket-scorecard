@@ -9,6 +9,14 @@ function oversForRate({ endReason, legalBalls, ballsRemaining, ballsPerOver }) {
   return balls / ballsPerOver;
 }
 
+// When the target was revised, the first side is given the par score, over the overs the second side had.
+// If rain ended the chase, that is the overs it faced. This is the ICC's rule.
+function parInnings(second, runs) {
+  const { endReason, legalBalls, ballsRemaining, ballsPerOver } = second;
+  const balls = endReason === INNINGS_END.STOPPED ? legalBalls : legalBalls + ballsRemaining;
+  return { runs, overs: balls / ballsPerOver };
+}
+
 const rate = (runs, overs) => (overs > 0 ? runs / overs : 0);
 
 // matches: [{ firstTeamId, secondTeamId, first, second }], where first and second are
@@ -24,7 +32,8 @@ export function computeNetRunRate(teamId, matches) {
     const result = computeMatchResult(first, second);
     if (!result || result.type === 'NO_RESULT') continue;
 
-    const firstInnings = { runs: finalFirstTotal(first, second), overs: oversForRate(first) };
+    const total = finalFirstTotal(first, second);
+    const firstInnings = second.revised ? parInnings(second, total) : { runs: total, overs: oversForRate(first) };
     const secondInnings = { runs: second.runs, overs: oversForRate(second) };
     const [own, other] =
       teamId === firstTeamId ? [firstInnings, secondInnings] : [secondInnings, firstInnings];

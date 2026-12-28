@@ -1,7 +1,8 @@
-import { SlidersHorizontal, Trophy } from 'lucide-react';
+import { SlidersHorizontal, Trash2, Trophy } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { FORMAT, TEAM_STATUS } from '@cricket/shared';
-import { buttonClass } from '../../components/Button.jsx';
+import { buttonClass, IconButton } from '../../components/Button.jsx';
 import { Hero } from '../../components/Hero.jsx';
 import { Page } from '../../components/Page.jsx';
 import { LoadError, Loading } from '../../components/PageState.jsx';
@@ -12,6 +13,7 @@ import { useResource } from '../../lib/useResource.js';
 import { StatsTab } from '../stats/StatsTab.jsx';
 import { TeamsTab } from '../teams/TeamsTab.jsx';
 import { FixturesTab } from '../matches/FixturesTab.jsx';
+import { DeleteTournamentDialog } from './DeleteTournamentDialog.jsx';
 import { InviteTab } from './InviteTab.jsx';
 import { RulesBoard } from './RulesBoard.jsx';
 import { TableTab } from './TableTab.jsx';
@@ -20,6 +22,7 @@ export function TournamentPage() {
   const { tournamentId } = useParams();
   const [params, setParams] = useSearchParams();
   const { data, error, reload } = useResource(`/tournaments/${tournamentId}`);
+  const [isDeleting, setIsDeleting] = useState(false);
   usePageTitle(data?.tournament.name ?? 'Tournament');
   const back = { to: '/tournaments', label: 'Back to your tournaments' };
 
@@ -31,7 +34,7 @@ export function TournamentPage() {
     );
   }
 
-  const { tournament, teams, isOrganizer, matchCount, champion } = data;
+  const { tournament, teams, isOrganizer, canDelete, matchCount, champion } = data;
   const tabs = [
     { key: 'fixtures', label: 'Fixtures', count: matchCount },
     { key: 'table', label: tournament.format.type === FORMAT.KNOCKOUT ? 'Bracket' : 'Table' },
@@ -61,16 +64,20 @@ export function TournamentPage() {
         }
         aside={
           isOrganizer && (
-            <Link to="edit" aria-label="Edit details and rules" className={`shrink-0 max-sm:size-11 max-sm:px-0 ${buttonClass('secondary')}`}>
-              <SlidersHorizontal size={18} aria-hidden="true" />
-              <span className="max-sm:hidden">Edit</span>
-            </Link>
+            <div className="flex shrink-0 gap-2">
+              {canDelete && <IconButton icon={Trash2} label="Delete tournament" variant="danger" onClick={() => setIsDeleting(true)} />}
+              <Link to="edit" aria-label="Edit details and rules" className={`shrink-0 max-sm:size-11 max-sm:px-0 ${buttonClass('secondary')}`}>
+                <SlidersHorizontal size={18} aria-hidden="true" />
+                <span className="max-sm:hidden">Edit</span>
+              </Link>
+            </div>
           )
         }
       >
         <Tabs label="Tournament sections" items={tabs} value={tab} onChange={(key) => setParams({ tab: key }, { replace: true })} className={isInside ? 'short:max-xl:hidden' : ''} />
       </Hero>
       {error && <LoadError error={error} onRetry={reload} />}
+      {isDeleting && <DeleteTournamentDialog tournament={tournament} teamCount={teams.length} matchCount={matchCount} onClose={() => setIsDeleting(false)} />}
       {tab === 'teams' && (
         <TeamsTab
           tournament={tournament}

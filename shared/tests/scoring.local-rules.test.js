@@ -160,7 +160,7 @@ describe('penalty runs', () => {
   it('to the bowling side in the first innings start their chase', () => {
     const first = play([four, penalty('BOWLING'), ...dots(5)], { rules: { oversPerInnings: 1 } });
     expect(first).toMatchObject({ runs: 4, penaltyRunsConceded: 5 });
-    expect(chaseSetup(first)).toEqual({ target: 5, penaltyRuns: 5 });
+    expect(chaseSetup(first)).toMatchObject({ target: 5, penaltyRuns: 5 });
     const second = computeInnings({ ...setupWith(), ...chaseSetup(first) }, []);
     expect(second).toMatchObject({ runs: 5, extras: { penalties: 5 } });
   });

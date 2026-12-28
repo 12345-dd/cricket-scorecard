@@ -1,11 +1,13 @@
 // Pure cricket rules: no I/O, no clock, no framework imports.
 // Event shapes are validated by event.schema.js; this file checks cricket legality.
-import { bowlerProblem } from './bowling.limits.js';
+import { bowlerProblem, withOvers } from './bowling.limits.js';
+import { parScore, resourcesLeft, sameResources } from './dls.js';
 import {
   DELIVERY_KIND,
   DISMISSAL,
   EVENT,
   INNINGS_END,
+  REVISED,
   RUNS_FROM,
   SIDE,
   WICKET_END,
@@ -48,12 +50,16 @@ function check(condition, code, message) {
 }
 
 // penaltyRuns: runs the batting side was awarded while it was bowling.
+// overs: how many the innings starts with, if rain has already taken some.
+// firstResources: in a chase, what the first side had to make its runs with. See dls.js.
 export function createInnings({
   rules,
   battingLineup,
   bowlingLineup,
   target = null,
   penaltyRuns = 0,
+  overs = rules.oversPerInnings,
+  firstResources = null,
 }) {
   for (const lineup of [battingLineup, bowlingLineup]) {
     check(
@@ -65,11 +71,18 @@ export function createInnings({
   const everyone = [...battingLineup, ...bowlingLineup];
   check(new Set(everyone).size === everyone.length, 'INVALID_LINEUP', 'A player is listed twice');
 
-  return {
-    rules: { ...rules },
+  const resources = resourcesLeft(overs * rules.ballsPerOver, 0);
+  const state = {
+    fullRules: rules,
+    // With the overs the innings has now.
+    rules: withOvers(rules, overs),
     battingLineup: [...battingLineup],
     bowlingLineup: [...bowlingLineup],
+    // What the target is worked out from: the runs to match, and the resources they were made with.
+    chase: target === null ? null : { runs: target - 1, resources: firstResources ?? resources, agreed: false },
     target,
+    resources,
+    revisions: [],
     endReason: null,
     runs: penaltyRuns,
     wickets: 0,
@@ -87,6 +100,9 @@ export function createInnings({
     fallOfWickets: [],
     overs: [],
   };
+  setTarget(state);
+  state.startTarget = state.target;
+  return state;
 }
 
 const currentOver = (state) => {
@@ -98,6 +114,17 @@ const findPlayer = (list, playerId) => list.find((entry) => entry.playerId === p
 // rules.wicketLimit is only set for a super over.
 const maxWickets = ({ rules, battingLineup }) =>
   Math.min(rules.wicketLimit ?? Infinity, battingLineup.length - (rules.lastManStands ? 0 : 1));
+
+const ballsLeft = ({ rules, legalBalls }) => rules.oversPerInnings * rules.ballsPerOver - legalBalls;
+const resourcesNow = (state) => resourcesLeft(ballsLeft(state), state.wickets / maxWickets(state));
+
+// The score that would tie the match, if the side has these resources in all.
+// Penalty runs given away in the chase are added whole, as the ICC does.
+const parWith = ({ chase, penaltyRunsConceded }, resources) => parScore(chase.runs, chase.resources, resources) + penaltyRunsConceded;
+
+function setTarget(state) {
+  if (state.chase) state.target = parWith(state, state.resources) + 1;
+}
 
 // True once everyone has had a turn and one batter is left. A retired hurt batter may still rejoin.
 const isLastManStanding = (state) =>
@@ -207,8 +234,39 @@ function penaltyRuns(state, { awardedTo, runs = 5 }) {
   } else {
     // They belong to the other side's innings, which raises the target if it is already over.
     state.penaltyRunsConceded += runs;
-    if (state.target !== null) state.target += runs;
+    setTarget(state);
   }
+}
+
+function oversRevised(state, { overs, target = null }) {
+  const now = state.rules.oversPerInnings;
+  const begun = Math.ceil(state.legalBalls / state.rules.ballsPerOver);
+  check(!state.rules.wicketLimit, 'SUPER_OVER', 'A super over is always one over');
+  check(overs >= begun, 'OVERS_BOWLED', `They are already in over ${begun}`);
+  check(overs < now || (overs === now && target !== null), 'NOT_FEWER', `Choose fewer than ${now} overs`);
+  check(target === null || state.chase, 'NO_CHASE', 'There is no target until the second innings');
+
+  const before = resourcesNow(state);
+  state.rules = withOvers(state.fullRules, overs);
+  state.resources -= before - resourcesNow(state);
+  // Whatever happens later is worked out from the agreed target.
+  if (target !== null) state.chase = { runs: target - 1 - state.penaltyRunsConceded, resources: state.resources, agreed: true };
+  setTarget(state);
+  state.revisions = [
+    ...state.revisions,
+    { overs, isFewer: overs < now, target: state.target, ballsBowled: state.overs.reduce((total, over) => total + over.balls.length, 0) },
+  ];
+  endIfFinished(state);
+}
+
+function inningsClosed(state, { reason }) {
+  if (reason === INNINGS_END.STOPPED) {
+    check(!state.rules.wicketLimit, 'SUPER_OVER', 'Stop the super over instead');
+    check(state.legalBalls > 0, 'NOTHING_BOWLED', 'No ball has been bowled yet. Abandon the match instead');
+    state.resources -= resourcesNow(state);
+    setTarget(state);
+  }
+  state.endReason = reason;
 }
 
 function bowlerChanged(state, { playerId, exception = false }) {
@@ -407,12 +465,11 @@ const HANDLERS = {
   [EVENT.BOWLER_CHANGED]: bowlerChanged,
   [EVENT.STRIKE_SWAPPED]: swapStrike,
   [EVENT.DELIVERY]: delivery,
-  [EVENT.INNINGS_CLOSED]: (state, { reason }) => {
-    state.endReason = reason;
-  },
+  [EVENT.INNINGS_CLOSED]: inningsClosed,
   [EVENT.NON_STRIKER_RUN_OUT]: nonStrikerRunOut,
   [EVENT.BATTER_TIMED_OUT]: batterTimedOut,
   [EVENT.PENALTY_RUNS]: penaltyRuns,
+  [EVENT.OVERS_REVISED]: oversRevised,
 };
 
 function applyTo(state, event) {
@@ -452,12 +509,19 @@ export function formatOvers(legalBalls, ballsPerOver) {
   return `${Math.floor(legalBalls / ballsPerOver)}.${legalBalls % ballsPerOver}`;
 }
 
+// 'DLS' or 'AGREED' when the target is not simply one more than the first side made. Otherwise null.
+function howRevised({ chase, resources }) {
+  if (!chase) return null;
+  if (!sameResources(chase.resources, resources)) return REVISED.DLS;
+  return chase.agreed ? REVISED.AGREED : null;
+}
+
 const perOver = (runs, balls, ballsPerOver) => (balls > 0 ? (runs * ballsPerOver) / balls : null);
 
 export function toSnapshot(state) {
   const { rules, target, endReason, legalBalls, extras } = state;
   const { ballsPerOver } = rules;
-  const ballsRemaining = rules.oversPerInnings * ballsPerOver - legalBalls;
+  const ballsRemaining = ballsLeft(state);
   const runsNeeded = target === null ? null : Math.max(0, target - state.runs);
   const started = state.overs.length > 0;
 
@@ -472,7 +536,16 @@ export function toSnapshot(state) {
     oversText: formatOvers(legalBalls, ballsPerOver),
     ballsRemaining,
     runRate: perOver(state.runs, legalBalls, ballsPerOver),
+    // The rules that rain can change, as they stand now.
+    limits: { oversPerInnings: rules.oversPerInnings, maxOversPerBowler: rules.maxOversPerBowler, extraBowlerOvers: rules.extraBowlerOvers },
+    resources: state.resources,
+    revisions: state.revisions,
     target,
+    // As the innings began, before any rain in it.
+    startTarget: state.startTarget,
+    revised: howRevised(state),
+    // In a chase, the score that would tie the match if play stopped now.
+    parNow: state.chase && !endReason && legalBalls > 0 ? parWith(state, state.resources - resourcesNow(state)) : null,
     runsNeeded,
     requiredRunRate:
       runsNeeded === null || endReason ? null : perOver(runsNeeded, ballsRemaining, ballsPerOver),

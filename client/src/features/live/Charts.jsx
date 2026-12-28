@@ -73,9 +73,13 @@ function Plot({ children }) {
   );
 }
 
+// Rain can cut both innings, and then the chart ends sooner.
+const longest = (innings, rules) => Math.max(...innings.map(({ limits }) => (limits ?? innings[0].limits ?? rules).oversPerInnings));
+
 // Each team's score as it grew. The upper line is ahead at that point.
 export function WormChart({ innings, teams, rules }) {
-  const { ballsPerOver, oversPerInnings } = rules;
+  const { ballsPerOver } = rules;
+  const oversPerInnings = longest(innings, rules);
   const rows = raceData(innings, ballsPerOver);
   const last = NAMES.map((name) => rows.findLast((row) => row[name] !== undefined));
   const ticks = niceTicks(Math.max(0, ...rows.flatMap(({ first = 0, second = 0 }) => [first, second])));
@@ -156,7 +160,7 @@ export function OversChart({ innings, teams, rules }) {
   const rows = oversData(innings);
   const steps = niceTicks(Math.max(0, ...rows.flatMap(({ first = 0, second = 0 }) => [first, second])), 3);
   const ticks = [...steps.slice(1).map((value) => -value).reverse(), ...steps];
-  const data = Array.from({ length: rules.oversPerInnings }, (_, index) => {
+  const data = Array.from({ length: longest(innings, rules) }, (_, index) => {
     const row = rows[index] ?? { over: index + 1 };
     return { ...row, below: row.second === undefined ? undefined : -row.second };
   });

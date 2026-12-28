@@ -3,7 +3,7 @@ import { PlateText } from '../../components/PlateText.jsx';
 import { Stage } from '../../components/Stage.jsx';
 import { Button } from '../../components/Button.jsx';
 import { plural } from '../../lib/format.js';
-import { otherSide, scoreText } from '../matches/score.js';
+import { otherSide, scoreText, TARGET_NAMES } from '../matches/score.js';
 import { topBatter, topBowler } from '../matches/scorecard.js';
 import { Panel } from './Panel.jsx';
 
@@ -36,7 +36,7 @@ export function BreakPanel({ match, first, innings, rules, nameOf, undoButton, o
     <Panel title={innings.superOver ? 'Super over, halfway' : 'Innings break'} detail={`${match[setting].name} made ${scoreText(first)}`}>
       <Stage className="flex-1 gap-3 p-4 sm:gap-4 short:gap-1.5 short:p-2">
         <Crest team={chasing} opponent={lookAgainst(innings.side)} className="h-24 motion-safe:animate-pop max-sm:hidden short:hidden" />
-        <p className="font-bold text-highlight-400 sm:text-lg">Target</p>
+        <p className="font-bold text-highlight-400 sm:text-lg">{TARGET_NAMES[innings.revised] ?? 'Target'}</p>
         <PlateText value={innings.target} tone="highlight" size="md" />
         <p className="px-2 leading-snug font-semibold sm:text-lg">
           {chasing.name} need {plural(innings.target, 'run')} from {plural(balls, 'ball')}

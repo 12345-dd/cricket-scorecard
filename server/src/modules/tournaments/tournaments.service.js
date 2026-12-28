@@ -5,6 +5,8 @@ import { AppError } from '../../utils/app-error.js';
 import { Team } from '../teams/team.model.js';
 import { listTeams } from '../teams/teams.service.js';
 import { Match } from '../matches/match.model.js';
+import { deleteLogs } from '../scoring/scoring.service.js';
+import { Player } from '../teams/player.model.js';
 import { listScorers } from './scorers.service.js';
 import { Membership } from './membership.model.js';
 import { Tournament } from './tournament.model.js';
@@ -80,13 +82,17 @@ export async function openTournament(tournamentId, userId) {
   return { tournament, isOrganizer: memberships.some(({ role }) => role === ROLE.ORGANIZER) };
 }
 
+// From the first toss, or the first match called off.
+const hasBegun = (tournamentId) => Match.exists({ tournamentId, status: { $ne: MATCH_STATUS.SCHEDULED } });
+
 export async function getTournament(tournamentId, userId) {
   const { tournament, isOrganizer } = await openTournament(tournamentId, userId);
   const { token, open } = tournament.registration;
-  const [teams, scorers, matchCount, champion] = await Promise.all([
+  const [teams, scorers, matchCount, begun, champion] = await Promise.all([
     listTeams(tournamentId, { userId, isOrganizer }),
     isOrganizer ? listScorers(tournamentId) : null,
     Match.countDocuments({ tournamentId }),
+    hasBegun(tournamentId),
     tournament.championId && Team.findById(tournament.championId),
   ]);
   return {
@@ -96,6 +102,7 @@ export async function getTournament(tournamentId, userId) {
     scoring: isOrganizer ? { token: tournament.scorerToken ?? null, scorers } : null,
     teams,
     matchCount,
+    canDelete: isOrganizer && !begun,
     champion: presentChampion(champion),
   };
 }
@@ -117,6 +124,20 @@ async function checkFormatChange(tournamentId, next) {
 export async function updateTournament(tournamentId, details) {
   if (details.format) await checkFormatChange(tournamentId, details.format);
   return presentTournament(await Tournament.findByIdAndUpdate(tournamentId, details, { returnDocument: 'after' }));
+}
+
+// Deletes the tournament with its teams, players and fixtures, unless play has begun. Returns the ids of its matches.
+export async function deleteTournament(tournamentId) {
+  if (await hasBegun(tournamentId)) {
+    throw new AppError(409, 'TOURNAMENT_STARTED', 'This tournament has started, so it can’t be deleted');
+  }
+  const [matchIds, teamIds] = await Promise.all([Match.distinct('_id', { tournamentId }), Team.distinct('_id', { tournamentId })]);
+  await Tournament.deleteOne({ _id: tournamentId });
+  await Promise.all([Match.deleteMany({ tournamentId }), deleteLogs(matchIds), Player.deleteMany({ teamId: { $in: teamIds } })]);
+  await Team.deleteMany({ tournamentId });
+  // The roles go last, so the organizer can try again if something above fails.
+  await Membership.deleteMany({ tournamentId });
+  return matchIds;
 }
 
 async function updateRegistration(tournamentId, change) {

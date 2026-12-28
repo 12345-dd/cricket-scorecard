@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import mongoose from 'mongoose';
 import {
-  bracketFor, DEFAULT_FORMAT, FORMAT, MATCH_STATUS, minimumSide, missingLeagueMatches, ROLE, slotFor, TEAM_STATUS,
+  bracketFor, DEFAULT_FORMAT, FORMAT, MATCH_STATUS, minimumSide, missingLeagueMatches, NO_RESULT, ROLE, slotFor, TEAM_STATUS,
 } from '@cricket/shared';
 import { AppError } from '../../utils/app-error.js';
 import { isDuplicate } from '../../utils/is-duplicate.js';
@@ -37,6 +37,7 @@ const presentMatch = (match, { userId, isOrganizer }) => ({
   toss: match.toss && { winner: match.toss.winner, decision: match.toss.decision },
   score: match.score,
   result: match.result,
+  isAbandoned: match.abandoned,
 });
 
 const presentSide = (picks) => picks.map(({ playerId, name, role, isCaptain }) => ({ id: playerId.toString(), name, role, isCaptain }));
@@ -203,6 +204,25 @@ export async function updateMatch(match, { playsOn, startsAt, scorerId }) {
     (await Membership.exists({ tournamentId, userId: scorerId, role: { $in: [ROLE.ORGANIZER, ROLE.SCORER] } }));
   if (!canScore) throw invalid({ scorerId: 'This person is no longer a scorer' });
   await Match.updateOne({ _id: match._id }, { playsOn, startsAt, scorerId });
+}
+
+// Calls off a match before its first ball. It counts as played, with no result. Run syncTournament afterwards.
+export async function abandonMatch(match) {
+  const { matchedCount } = await Match.updateOne(
+    { _id: match._id, status: { $in: [SCHEDULED, TOSS] } },
+    { status: COMPLETED, abandoned: true, score: [], result: NO_RESULT },
+  );
+  if (matchedCount === 0 && !match.abandoned) {
+    throw new AppError(409, 'MATCH_STARTED', 'This match has started. Abandon it from the scoring screen');
+  }
+}
+
+// Puts an abandoned match back in the fixtures, as it was. Run syncTournament afterwards.
+export async function restoreMatch(match) {
+  await Match.updateOne(
+    { _id: match._id, abandoned: true },
+    { status: match.toss ? TOSS : SCHEDULED, abandoned: false, result: null },
+  );
 }
 
 // Only matches nobody has started. The status is part of the query, in case it changes meanwhile.

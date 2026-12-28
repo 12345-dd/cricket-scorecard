@@ -10,10 +10,10 @@ function outcomeFor(side, { type, winner }) {
 }
 
 // The points table, best team first. Level on points: net run rate decides, then wins.
-// matches: finished ones, oldest first: [{ homeId, awayId, result, innings }], with result and innings from computeMatch.
+// matches: finished ones, oldest first (innings is empty if nobody batted): [{ homeId, awayId, result, innings }], with result and innings from computeMatch.
 // Winning a super over counts as a win. Its runs do not count towards net run rate.
 export function computeStandings({ teamIds, points, matches }) {
-  const rateMatches = matches.map(({ homeId, awayId, innings: [first, second = null] }) => {
+  const rateMatches = matches.filter(({ innings }) => innings.length > 0).map(({ homeId, awayId, innings: [first, second = null] }) => {
     const homeFirst = first.side === 'home';
     return { firstTeamId: homeFirst ? homeId : awayId, secondTeamId: homeFirst ? awayId : homeId, first, second };
   });

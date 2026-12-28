@@ -1,4 +1,4 @@
-import { chaseSetup, DELIVERY_KIND, INNINGS_END, RUNS_FROM } from '@cricket/shared';
+import { DELIVERY_KIND, INNINGS_END, RUNS_FROM } from '@cricket/shared';
 import { plural } from '../../lib/format.js';
 import { ballLabel } from '../scoring/ball.js';
 import { otherSide, resultText, scoreText } from '../matches/score.js';
@@ -11,6 +11,8 @@ const ENDINGS = {
   [INNINGS_END.TARGET_REACHED]: 'Target reached',
   [INNINGS_END.ALL_OUT]: 'All out',
   [INNINGS_END.OVERS_COMPLETE]: 'Overs finished',
+  [INNINGS_END.STOPPED]: 'Play stopped early',
+  [INNINGS_END.ABANDONED]: 'Match abandoned',
 };
 
 // The highest fifty passed between two scores, or null.
@@ -40,7 +42,7 @@ function inningsItems(match, innings, chase) {
     const { player, howOut, runs, balls } = rowOf(id);
     return `${player.name} is out, ${howOut}, for ${runs} (${balls})`;
   };
-  const items = [{ key: `${key}-start`, type: 'note', side: innings.side, title: `${team.name} are batting`, text: innings.superOver ? 'Super over' : innings.target ? `They need ${innings.target} to win` : 'First innings' }];
+  const items = [{ key: `${key}-start`, type: 'note', side: innings.side, title: `${team.name} are batting`, text: innings.superOver ? 'Super over' : innings.startTarget ? `They need ${innings.startTarget} to win` : 'First innings' }];
 
   // Wickets that fell between balls, such as a run out before the ball is bowled.
   let fallen = 0;
@@ -51,11 +53,24 @@ function inningsItems(match, innings, chase) {
     }
   }
 
+  // Rain, told before the first ball bowled after it.
+  let told = 0;
+  let bowled = 0;
+  function rainUpTo(balls) {
+    for (; told < innings.revisions.length && innings.revisions[told].ballsBowled <= balls; told += 1) {
+      const { overs, isFewer, target } = innings.revisions[told];
+      const aim = target !== null && `New target ${target}`;
+      items.push({ key: `${key}-rain${told}`, type: 'note', side: innings.side, title: isFewer ? `Cut to ${plural(overs, 'over')}` : aim, text: (isFewer && aim) || 'Rain or bad light' });
+    }
+  }
+
   const made = new Map();
   let total = 0;
   let legalBalls = 0;
   for (const over of innings.overs) {
     for (const [index, ball] of over.balls.entries()) {
+      rainUpTo(bowled);
+      bowled += 1;
       fallsUpTo(ball.wicketsAfter - (ball.wicket ? 1 : 0), innings.fallOfWickets[fallen]?.oversText);
       const inOver = legalBalls - (over.number - 1) * rules.ballsPerOver;
       const batter = people.get(ball.strikerId);
@@ -90,11 +105,12 @@ function inningsItems(match, innings, chase) {
       });
     }
   }
+  rainUpTo(bowled);
   fallsUpTo(innings.fallOfWickets.length, innings.oversText);
 
   if (innings.endReason) {
     const chaser = match[otherSide(innings.side)].name;
-    const next = chase?.started && `${chaser} need ${chaseSetup(innings).target} to win`;
+    const next = chase?.started && `${chaser} need ${chase.startTarget} to win`;
     items.push({
       key: `${key}-end`, type: 'note', side: innings.side, title: `${team.shortName} finish on ${scoreText(innings)} (${innings.oversText})`,
       text: [ENDINGS[innings.endReason] ?? 'Innings closed', next].filter(Boolean).join('. '),

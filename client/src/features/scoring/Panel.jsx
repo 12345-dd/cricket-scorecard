@@ -47,12 +47,12 @@ export function Tile({ active = false, className = '', ...props }) {
   );
 }
 
-// Large buttons that share the space evenly. options: [{ key, label, icon, onClick, disabled }]
+// Large buttons that share the space evenly. options: [{ key, label, icon, onClick, disabled, isWide }]
 export function TileGrid({ options }) {
   return (
     <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:gap-3">
-      {options.map(({ key, label, icon: Icon, ...button }) => (
-        <Tile key={key} {...button} className="flex items-center gap-3 text-left sm:flex-col sm:justify-center sm:text-center short:flex-row">
+      {options.map(({ key, label, icon: Icon, isWide, ...button }) => (
+        <Tile key={key} {...button} className={`flex items-center gap-3 text-left sm:flex-col sm:justify-center sm:text-center short:flex-row ${isWide ? 'col-span-2 max-sm:justify-center' : ''}`}>
           {Icon && (
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-primary-600 shadow-card sm:size-12">
               <Icon className="size-5 sm:size-6" aria-hidden="true" />

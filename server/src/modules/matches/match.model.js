@@ -29,6 +29,8 @@ const matchSchema = new mongoose.Schema(
     startsAt: { type: String, default: null },
     scorerId: { type: ObjectId, ref: 'User', default: null },
     status: { type: String, required: true, enum: Object.values(MATCH_STATUS), default: MATCH_STATUS.SCHEDULED },
+    // Called off before a ball was bowled. A match stopped later has that in its scoring log.
+    abandoned: { type: Boolean, default: false },
     // Set together at the toss.
     toss: {
       type: { winner: { type: String, enum: ['home', 'away'] }, decision: { type: String, enum: Object.values(TOSS_DECISION) } },

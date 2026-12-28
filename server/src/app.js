@@ -46,7 +46,7 @@ export function createApp({ env, getDatabaseState, googleKeys, publish = () => {
   app.use('/api/tournaments/:tournamentId/stats', requireAuth, createStatsRouter());
   app.use('/api/career', requireAuth, createCareerRouter());
   app.use('/api/my-matches', requireAuth, createMyMatchesRouter());
-  app.use('/api/tournaments', requireAuth, createTournamentsRouter());
+  app.use('/api/tournaments', requireAuth, createTournamentsRouter({ publish }));
   app.use('/api/registrations', createRegistrationsRouter({ requireAuth }));
   app.use('/api/player-invites', createPlayerInvitesRouter({ requireAuth }));
   app.use('/api/scorer-invites', createScorerInvitesRouter({ requireAuth }));

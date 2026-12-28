@@ -8,6 +8,7 @@ export const EVENT = Object.freeze({
   NON_STRIKER_RUN_OUT: 'NON_STRIKER_RUN_OUT',
   BATTER_TIMED_OUT: 'BATTER_TIMED_OUT',
   PENALTY_RUNS: 'PENALTY_RUNS',
+  OVERS_REVISED: 'OVERS_REVISED',
 });
 
 // These change the log itself. Nothing already in the log is ever edited or deleted.
@@ -56,5 +57,10 @@ export const INNINGS_END = Object.freeze({
   ALL_OUT: 'ALL_OUT',
   OVERS_COMPLETE: 'OVERS_COMPLETE',
   NO_BATTERS_LEFT: 'NO_BATTERS_LEFT',
+  // Rain or bad light ends the innings here. In a chase, the par score decides the match.
+  STOPPED: 'STOPPED',
   ABANDONED: 'ABANDONED',
 });
+
+// How the target of a chase was changed: worked out here, or agreed at the ground.
+export const REVISED = Object.freeze({ DLS: 'DLS', AGREED: 'AGREED' });

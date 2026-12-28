@@ -1,4 +1,4 @@
-import { TOSS_DECISION } from '@cricket/shared';
+import { REVISED, TOSS_DECISION } from '@cricket/shared';
 import { plural } from '../../lib/format.js';
 
 export const scoreText = ({ runs, wickets }) => `${runs}/${wickets}`;
@@ -23,12 +23,16 @@ export const scoreLine = (match) =>
     })
     .join(', ');
 
-// result: { type, winner: 'home' | 'away' | null, margin, superOver }
+// How a target was changed after rain.
+export const TARGET_NAMES = { [REVISED.DLS]: 'DLS target', [REVISED.AGREED]: 'Agreed target' };
+export const methodText = (revised) => (revised ? { [REVISED.DLS]: ' (DLS)', [REVISED.AGREED]: ' (revised)' }[revised] : '');
+
+// result: { type, winner: 'home' | 'away' | null, margin, superOver, method }
 // short: uses the team's short name, for small spaces.
-export function resultText({ type, winner, margin, superOver }, teams, { short = false } = {}) {
-  if (type === 'NO_RESULT') return 'No result';
-  if (type === 'TIE') return superOver ? 'Match tied after the super over' : 'Match tied';
+export function resultText({ type, winner, margin, superOver, method }, teams, { short = false } = {}) {
+  if (type === 'NO_RESULT') return short ? 'Abandoned' : 'Match abandoned, no result';
+  if (type === 'TIE') return superOver ? 'Match tied after the super over' : `Match tied${methodText(method)}`;
   const name = short ? teams[winner].shortName : teams[winner].name;
   if (superOver) return `${name} won the super over`;
-  return `${name} won by ${margin.runs ? plural(margin.runs, 'run') : plural(margin.wickets, 'wicket')}`;
+  return `${name} won by ${margin.runs ? plural(margin.runs, 'run') : plural(margin.wickets, 'wicket')}${methodText(method)}`;
 }
