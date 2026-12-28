@@ -58,7 +58,12 @@ export const scoringEventSchema = z.discriminatedUnion('type', [
     // Retired hurt can bat again and is not a wicket. Retired out is a wicket.
     out: z.boolean(),
   }),
-  z.strictObject({ type: z.literal(EVENT.BOWLER_CHANGED), playerId }),
+  z.strictObject({
+    type: z.literal(EVENT.BOWLER_CHANGED),
+    playerId,
+    // Lets a bowler break the over limits, when nobody else is allowed to bowl.
+    exception: z.literal(true).optional(),
+  }),
   z.strictObject({ type: z.literal(EVENT.STRIKE_SWAPPED) }),
   deliverySchema,
   // The bowler runs out a non-striker who leaves early. Not a ball of the over.

@@ -13,6 +13,7 @@ import { useAction } from '../../lib/useAction.js';
 import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { CreateFixturesDialog } from './MatchDialogs.jsx';
+import { scoreText } from './score.js';
 
 const ALL = 'all';
 const MINE = 'mine';
@@ -29,6 +30,9 @@ function noteFor({ status, scorer }, userId) {
 }
 
 function MatchRow({ match, tournamentId, userId }) {
+  const played = [MATCH_STATUS.LIVE, MATCH_STATUS.COMPLETED].includes(match.status);
+  // In the order the teams are listed, with a dash for a side yet to bat.
+  const scores = ['home', 'away'].map((side) => match.score.find((innings) => innings.side === side)).map((innings) => (innings ? scoreText(innings) : '–'));
   return (
     <li className="border-b border-zinc-200 py-1">
       <Link to={`/tournaments/${tournamentId}/matches/${match.id}`} className="flex h-full items-center gap-3 rounded-lg px-2 hover:bg-primary-50">
@@ -40,8 +44,10 @@ function MatchRow({ match, tournamentId, userId }) {
           </span>
         </span>
         <span className="max-w-28 shrink-0 text-right text-sm leading-snug">
-          <span className="block font-bold text-ink-950">{match.startsAt ? formatTime(match.startsAt) : `Match ${match.number}`}</span>
-          <span className="block truncate text-zinc-600">{noteFor(match, userId)}</span>
+          <span className="block font-bold text-ink-950">
+            {played ? noteFor(match, userId) : match.startsAt ? formatTime(match.startsAt) : `Match ${match.number}`}
+          </span>
+          <span className="block truncate text-zinc-600 tabular-nums">{played ? scores.join(', ') : noteFor(match, userId)}</span>
         </span>
       </Link>
     </li>

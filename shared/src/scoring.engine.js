@@ -210,23 +210,25 @@ function penaltyRuns(state, { awardedTo, runs = 5 }) {
   }
 }
 
-function bowlerChanged(state, { playerId }) {
-  const { maxOversPerBowler } = state.rules;
-  check(state.bowlingLineup.includes(playerId), 'NOT_IN_LINEUP', 'Bowler is not in the lineup');
-  check(
-    !lastCompletedOver(state)?.bowlerIds.includes(playerId),
-    'CONSECUTIVE_OVERS',
-    'A bowler cannot bowl in two overs in a row',
-  );
+// Why this player cannot bowl now, as { code, message }, or null. Works with a snapshot's overs too.
+export function bowlerProblem({ rules: { maxOversPerBowler }, overs }, playerId) {
+  if (lastCompletedOver({ overs })?.bowlerIds.includes(playerId)) {
+    return { code: 'CONSECUTIVE_OVERS', message: 'A bowler cannot bowl in two overs in a row' };
+  }
   // A part over uses up a full over of the bowler's quota.
-  const oversUsed = state.overs.filter(
-    (over) => over.complete && over.bowlerIds.includes(playerId),
-  ).length;
-  check(
-    maxOversPerBowler === null || oversUsed < maxOversPerBowler,
-    'BOWLER_QUOTA',
-    `Bowler has already bowled ${maxOversPerBowler} overs`,
-  );
+  const oversUsed = overs.filter((over) => over.complete && over.bowlerIds.includes(playerId)).length;
+  if (maxOversPerBowler !== null && oversUsed >= maxOversPerBowler) {
+    return { code: 'BOWLER_QUOTA', message: `Bowler has already bowled ${maxOversPerBowler} overs` };
+  }
+  return null;
+}
+
+function bowlerChanged(state, { playerId, exception = false }) {
+  check(state.bowlingLineup.includes(playerId), 'NOT_IN_LINEUP', 'Bowler is not in the lineup');
+  // With a small side, the limits can leave nobody allowed to bowl. Only then may they be broken.
+  const problem = bowlerProblem(state, playerId);
+  const nobodyCan = () => state.bowlingLineup.every((id) => bowlerProblem(state, id));
+  if (problem && !(exception && nobodyCan())) throw new ScoringError(problem.code, problem.message);
   state.bowlerId = playerId;
 }
 
@@ -238,17 +240,17 @@ function wallRunsFor(state, { wallZoneId, fromBat, boundary }) {
   return zone.runs;
 }
 
+export function canBeOut(dismissal, { kind, freeHit }) {
+  if (kind === WIDE) return OUT_OFF_WIDE.has(dismissal);
+  return OUT_OFF_NO_BALL.has(dismissal) || !(kind === NO_BALL || freeHit);
+}
+
 function checkWicketAllowed(state, { kind, runs, wicket }) {
-  if (kind === WIDE) {
-    check(OUT_OFF_WIDE.has(wicket.kind), 'INVALID_DISMISSAL', `Cannot be ${wicket.kind} off a wide`);
-  }
-  if (kind === NO_BALL || (state.freeHit && kind === LEGAL)) {
-    check(
-      OUT_OFF_NO_BALL.has(wicket.kind),
-      'INVALID_DISMISSAL',
-      `Cannot be ${wicket.kind} off a no-ball or free hit`,
-    );
-  }
+  check(
+    canBeOut(wicket.kind, { kind, freeHit: state.freeHit }),
+    'INVALID_DISMISSAL',
+    `Cannot be ${wicket.kind} off ${kind === WIDE ? 'a wide' : 'a no-ball or free hit'}`,
+  );
   check(
     runs === 0 || RUNS_ALLOWED.has(wicket.kind),
     'INVALID_DISMISSAL',

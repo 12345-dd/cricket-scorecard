@@ -8,6 +8,7 @@ import { StatusPage } from '../features/status/StatusPage.jsx';
 import { JoinPage } from '../features/teams/JoinPage.jsx';
 import { MatchPage } from '../features/matches/MatchPage.jsx';
 import { ScorerInvitePage } from '../features/matches/ScorerInvitePage.jsx';
+import { ScoringPage } from '../features/scoring/ScoringPage.jsx';
 import { EditTournamentPage } from '../features/tournaments/EditTournamentPage.jsx';
 import { NewTournamentPage } from '../features/tournaments/NewTournamentPage.jsx';
 import { TournamentListPage } from '../features/tournaments/TournamentListPage.jsx';
@@ -44,6 +45,7 @@ export const router = createBrowserRouter([
           { path: '/tournaments/new', element: <NewTournamentPage /> },
           { path: '/tournaments/:tournamentId', element: <TournamentPage /> },
           { path: '/tournaments/:tournamentId/matches/:matchId', element: <MatchPage /> },
+          { path: '/tournaments/:tournamentId/matches/:matchId/score', element: <ScoringPage /> },
           { path: '/tournaments/:tournamentId/edit', element: <EditTournamentPage /> },
         ],
       },

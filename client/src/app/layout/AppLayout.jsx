@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useMatch } from 'react-router';
 import { FormError } from '../../components/PageState.jsx';
 import { useAuth } from '../../features/auth/AuthContext.jsx';
 import { BottomNav } from './BottomNav.jsx';
@@ -9,6 +9,8 @@ const COLLAPSED_KEY = 'sidebar-collapsed';
 
 export function AppLayout() {
   const { logOut } = useAuth();
+  // Scoring needs the whole of a phone's screen, and no other buttons to hit by accident.
+  const scoring = useMatch('/tournaments/:tournamentId/matches/:matchId/score');
   const [error, setError] = useState('');
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
 
@@ -29,7 +31,7 @@ export function AppLayout() {
         <main className="min-h-0 flex-1">
           <Outlet />
         </main>
-        <BottomNav />
+        {scoring ? <div className="h-[env(safe-area-inset-bottom)]" /> : <BottomNav />}
       </div>
     </div>
   );
