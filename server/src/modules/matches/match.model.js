@@ -3,9 +3,14 @@ import { MATCH_STATUS, TOSS_DECISION } from '@cricket/shared';
 
 const { Mixed, ObjectId } = mongoose.Schema.Types;
 
-// The name is kept as it was on the day.
+// The name, role and captain are kept as they were on the day.
 const pickSchema = new mongoose.Schema(
-  { playerId: { type: ObjectId, required: true }, name: { type: String, required: true } },
+  {
+    playerId: { type: ObjectId, required: true },
+    name: { type: String, required: true },
+    role: { type: String, default: null },
+    isCaptain: { type: Boolean, default: false },
+  },
   { _id: false },
 );
 

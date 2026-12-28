@@ -19,7 +19,7 @@ const summarize = ({ status, innings, result }, lastSeq) => ({
   status,
   lastSeq,
   result,
-  score: innings.map(({ side, runs, wickets, oversText }) => ({ side, runs, wickets, oversText })),
+  score: innings.map(({ side, superOver, runs, wickets, oversText }) => ({ side, ...(superOver && { superOver }), runs, wickets, oversText })),
 });
 
 // Kept on the match for lists. An older summary never replaces a newer one.

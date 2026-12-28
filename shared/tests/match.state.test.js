@@ -62,6 +62,49 @@ describe('computeMatch', () => {
   });
 });
 
+describe('super over', () => {
+  // Level on 4. The side that chased (home) bats first in the super over.
+  const tied = [...first, ...chaseStart, ...inInnings(2, four, ...dots(5))];
+  const superFirst = inInnings(3, batter('h1'), batter('h2'), bowler('a1'), six, ...dots(5));
+  const superChase = (...balls) => inInnings(4, batter('a1'), batter('a2'), bowler('h1'), ...balls);
+  const play = (...items) => computeMatch(match, logOf(...tied, ...items));
+
+  it('is offered after a tie, and only then', () => {
+    expect(play()).toMatchObject({ status: 'COMPLETED', result: { type: 'TIE' }, nextSuperOver: { side: 'home', superOver: 1 } });
+    expect(play().innings).toHaveLength(2);
+    expect(computeMatch(match, logOf(...first)).nextSuperOver).toBeNull();
+  });
+
+  it('reopens the match, then names the winner', () => {
+    expect(play(superFirst[0])).toMatchObject({ status: 'LIVE', result: null, nextSuperOver: null });
+    expect(play(...superFirst).innings[3]).toMatchObject({ side: 'away', target: 7, superOver: 1 });
+    expect(play(...superFirst, ...superChase(six, ball(1)))).toMatchObject({ status: 'COMPLETED', result: { type: 'WIN', winner: 'away', superOver: 1 } });
+    expect(play(...superFirst, ...superChase(...dots(6))).result).toMatchObject({ type: 'WIN', winner: 'home', superOver: 1 });
+  });
+
+  it('ends after two wickets', () => {
+    const big = { ...match, rules: { ...match.rules, playersPerSide: 5, lastManStands: true }, sides: { home: ids('h', 5), away: ids('a', 5) } };
+    const log = logOf(...tied, ...inInnings(3, batter('h1'), batter('h2'), bowler('a1'), wicket('BOWLED'), batter('h3'), wicket('BOWLED')));
+    expect(computeMatch(big, log).innings[2]).toMatchObject({ endReason: 'ALL_OUT', wickets: 2 });
+  });
+
+  it('can be played again when it is tied too, with the other side first', () => {
+    const again = play(...superFirst, ...superChase(six, ...dots(5)));
+    expect(again).toMatchObject({ result: { type: 'TIE', superOver: 1 }, nextSuperOver: { side: 'away', superOver: 2 } });
+  });
+
+  it('leaves the match tied when it is given up', () => {
+    const state = play(superFirst[0], [3, { type: 'INNINGS_CLOSED', reason: 'ABANDONED' }]);
+    expect(state).toMatchObject({ status: 'COMPLETED', result: { type: 'TIE' }, nextSuperOver: null });
+  });
+
+  it('protects the innings before it', () => {
+    const undoLast = { type: 'EVENTS_VOIDED', targetIds: ['e18'] };
+    expect(() => play(superFirst[0], [2, undoLast])).toThrow(/Undo the super over/);
+    expect(() => computeMatch(match, logOf(...first, superFirst[0]))).toThrow(/Undo the super over/);
+  });
+});
+
 describe('extendMatch', () => {
   it('names the entry that was refused, even if a later one would undo it', () => {
     const log = logOf(...first.slice(0, 3));
@@ -105,6 +148,9 @@ describe('takeOver', () => {
     check([...logOf(...first.slice(0, 4)), { ...undo, seq: 5 }], mine);
     check(mine, logOf(...first.slice(0, 4)));
     check(mine, []);
+    const level = apart(logOf(...first, ...chaseStart, ...inInnings(2, four, ...dots(5)), ...inInnings(3, batter('h1'), batter('h2'))), 's');
+    check(level, mine);
+    check(mine, level);
   });
 
   it('takes off long spells in pieces the server accepts', () => {

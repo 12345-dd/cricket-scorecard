@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_SQUAD, nameKey, TEAM_STATUS } from '../squad.js';
+import { MAX_SQUAD, nameKey, PLAYER_ROLE, TEAM_STATUS } from '../squad.js';
 
 const playerName = z.string().trim().min(2, 'Player names need at least 2 characters').max(60, 'Player names can have up to 60 characters');
 
@@ -34,6 +34,11 @@ export const teamRegistrationSchema = z.strictObject({
 });
 export const addPlayersSchema = z.strictObject({
   players: squad.min(1, 'Enter at least one name'),
+});
+// The captain is separate from the role: a keeper or a bowler can lead the side.
+export const playerDetailsSchema = z.strictObject({
+  role: z.enum(PLAYER_ROLE).nullable(),
+  isCaptain: z.boolean(),
 });
 export const teamStatusSchema = z.strictObject({
   status: z.enum([TEAM_STATUS.APPROVED, TEAM_STATUS.REJECTED]),

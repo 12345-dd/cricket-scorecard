@@ -7,7 +7,8 @@ const LONGEST_WAIT_MS = 15_000;
 
 const inningsLog = (log, innings) => log.filter((entry) => entry.innings === innings);
 // The innings with the latest action in it, or undefined.
-const lastPlayed = (log) => [2, 1].find((number) => resolveLog(inningsLog(log, number)).length > 0);
+const lastPlayed = (log) =>
+  [...new Set(log.map(({ innings }) => innings))].sort((a, b) => b - a).find((number) => resolveLog(inningsLog(log, number)).length > 0);
 
 const numbered = (log, events) => {
   const lastSeq = log.at(-1)?.seq ?? 0;

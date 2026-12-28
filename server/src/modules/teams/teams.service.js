@@ -23,6 +23,8 @@ function explainDuplicate(error) {
   return error;
 }
 
+export const presentPlayer = ({ id, name, role, isCaptain }) => ({ id, name, role, isCaptain });
+
 // Organizers see every team. Others see approved teams and their own.
 export async function listTeams(tournamentId, { userId, isOrganizer }) {
   const visible = isOrganizer ? {} : { $or: [{ status: TEAM_STATUS.APPROVED }, { captainId: userId }] };
@@ -40,7 +42,7 @@ export async function listTeams(tournamentId, { userId, isOrganizer }) {
     canEdit: isOrganizer || team.captainId?.id === userId,
     players: players
       .filter((player) => player.teamId.equals(team._id))
-      .map(({ id, name }) => ({ id, name })),
+      .map(presentPlayer),
   }));
 }
 
@@ -90,7 +92,7 @@ export async function registerTeam(token, userId, { players, captainPlays, ...de
   if (captainPlays) {
     const { name } = await User.findById(userId);
     // The captain may have typed their own name in the list too.
-    squad = [{ name, userId }, ...squad.filter((player) => nameKey(player.name) !== nameKey(name))];
+    squad = [{ name, userId, isCaptain: true }, ...squad.filter((player) => nameKey(player.name) !== nameKey(name))];
   }
   if (squad.length > MAX_SQUAD) {
     throw new AppError(400, 'INVALID_INPUT', 'Check the form', {
@@ -157,6 +159,12 @@ export async function addPlayers(team, names) {
   } catch (error) {
     throw explainDuplicate(error);
   }
+}
+
+export async function updatePlayer(team, playerId, { role, isCaptain }) {
+  const player = await Player.findOneAndUpdate({ _id: playerId, teamId: team._id }, { role, isCaptain });
+  if (!player) throw new AppError(404, 'NOT_FOUND', 'This player is no longer in the squad');
+  if (isCaptain) await Player.updateMany({ teamId: team._id, _id: { $ne: playerId }, isCaptain: true }, { isCaptain: false });
 }
 
 export async function removePlayer(team, playerId) {

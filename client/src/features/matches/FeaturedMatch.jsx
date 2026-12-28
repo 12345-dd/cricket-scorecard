@@ -4,7 +4,7 @@ import { MATCH_STATUS } from '@cricket/shared';
 import { Crest } from '../../components/Crest.jsx';
 import { Stadium } from '../../components/Stadium.jsx';
 import { matchTime } from '../../lib/format.js';
-import { inningsOf, resultText, scoreText } from './score.js';
+import { inningsOf, resultText, scoreText, superOverOf } from './score.js';
 import { StatusPill } from './StatusPill.jsx';
 
 const { SCHEDULED, LIVE, COMPLETED } = MATCH_STATUS;
@@ -18,6 +18,7 @@ function callToAction({ status, canScore }) {
 
 function Side({ match, side }) {
   const innings = inningsOf(match, side);
+  const superOver = superOverOf(match, side);
   return (
     <div className="flex min-w-0 flex-col items-center gap-2 text-center">
       <Crest team={match[side]} opponent={side === 'away' ? match.home : undefined} className="h-20 short:h-14 2xl:h-28" />
@@ -26,6 +27,7 @@ function Side({ match, side }) {
         <p className="leading-none tabular-nums">
           <span className="block text-3xl font-extrabold short:text-2xl">{scoreText(innings)}</span>
           <span className="mt-1 block text-sm text-zinc-200">{innings.oversText} overs</span>
+          {superOver && <span className="mt-1.5 block text-sm font-bold text-highlight-400">Super over {scoreText(superOver)}</span>}
         </p>
       )}
     </div>

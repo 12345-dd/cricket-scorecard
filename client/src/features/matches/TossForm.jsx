@@ -1,15 +1,15 @@
-import { Check } from 'lucide-react';
-import { useState } from 'react';
-import { fieldErrors, minimumSide, TOSS_DECISION, tossSchema } from '@cricket/shared';
+import { useEffect, useRef, useState } from 'react';
+import { fieldErrors, minimumSide, tossSchema } from '@cricket/shared';
 import { Button } from '../../components/Button.jsx';
-import { Card } from '../../components/Card.jsx';
-import { PagedList } from '../../components/PagedList.jsx';
 import { FormError } from '../../components/PageState.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
 import { request } from '../../lib/api.js';
 import { useAction } from '../../lib/useAction.js';
+import { useMediaQuery } from '../../lib/useMediaQuery.js';
+import { CoinToss } from './CoinToss.jsx';
+import { SquadPicker } from './SquadPicker.jsx';
 
-const STEPS = ['home', 'away', 'toss'];
+const SIDES = ['home', 'away'];
 
 // Starts from the side already saved, or the whole squad when there is no choice to make.
 function startingPicks({ squads, sides, rules }, side) {
@@ -17,60 +17,10 @@ function startingPicks({ squads, sides, rules }, side) {
   return squads[side].length <= rules.playersPerSide ? squads[side].map(({ id }) => id) : [];
 }
 
-function PlayerPicker({ label, squad, picks, limit, onChange }) {
-  const full = picks.length >= limit;
-  return (
-    <PagedList
-      label={label}
-      items={squad}
-      row={3.25}
-      column={15}
-      renderItem={({ id, name }) => {
-        const picked = picks.includes(id);
-        return (
-          <li key={id} className="py-0.5">
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={picked}
-              disabled={full && !picked}
-              onClick={() => onChange(picked ? picks.filter((other) => other !== id) : [...picks, id])}
-              className={`flex h-full w-full items-center gap-3 rounded-lg px-3 text-left font-semibold transition-colors disabled:opacity-45 ${picked ? 'bg-primary-600 text-white' : 'bg-primary-50 text-ink-900 enabled:hover:bg-primary-100'}`}
-            >
-              <span className={`grid size-6 shrink-0 place-items-center rounded-md ${picked ? 'bg-highlight-400 text-ink-950' : 'bg-white ring-1 ring-primary-200 ring-inset'}`}>
-                {picked && <Check size={16} strokeWidth={3} aria-hidden="true" />}
-              </span>
-              <span className="truncate">{name}</span>
-            </button>
-          </li>
-        );
-      }}
-    />
-  );
-}
-
-function Choice({ legend, options, value, onChange }) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 font-semibold">{legend}</legend>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={value === option.value}
-            onClick={() => onChange(option.value)}
-            className={`min-h-14 min-w-0 rounded-xl px-3 text-lg leading-tight font-bold break-words transition-colors ${value === option.value ? 'bg-primary-600 text-white' : 'bg-primary-50 text-ink-900 hover:bg-primary-100'}`}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
+// Two steps: the sides, then the toss. Small screens show one side at a time.
 export function TossForm({ match, path, onSaved, onClose }) {
+  const wide = useMediaQuery('(min-width: 64rem)');
+  // 'home', 'away' or 'toss'. Large screens show both sides for either of the first two.
   const [step, setStep] = useState('home');
   const [values, setValues] = useState(() => ({
     home: startingPicks(match, 'home'),
@@ -90,16 +40,30 @@ export function TossForm({ match, path, onSaved, onClose }) {
   const allErrors = { ...save.error?.fields, ...errors };
   const isLast = step === 'toss';
 
-  function change(name, value) {
-    setValues({ ...values, [name]: value });
-    setErrors({ ...errors, [name]: undefined });
+  // Players added from here are picked too, while there is room.
+  const known = useRef(match.squads);
+  useEffect(() => {
+    const before = known.current;
+    known.current = match.squads;
+    const addedTo = (side) => match.squads[side].map(({ id }) => id).filter((id) => !before[side].some((player) => player.id === id));
+    if (SIDES.every((side) => addedTo(side).length === 0)) return;
+    setValues((current) => ({
+      ...current,
+      ...Object.fromEntries(SIDES.map((side) => [side, [...new Set([...current[side], ...addedTo(side)])].slice(0, most)])),
+    }));
+    setErrors({});
+  }, [match.squads, most]);
+
+  function change(changes) {
+    setValues((current) => ({ ...current, ...changes }));
+    setErrors((current) => ({ ...current, ...Object.fromEntries(Object.keys(changes).map((name) => [name, undefined])) }));
     save.setError(null);
   }
 
   function findErrors() {
     const result = tossSchema.safeParse(values);
     const found = result.success ? {} : fieldErrors(result.error);
-    for (const side of ['home', 'away']) {
+    for (const side of SIDES) {
       if (values[side].length < fewest) found[side] = `Pick at least ${fewest}, so every over can be bowled`;
     }
     return found;
@@ -108,96 +72,67 @@ export function TossForm({ match, path, onSaved, onClose }) {
   async function next() {
     const found = findErrors();
     if (!isLast) {
-      if (found[step]) setErrors({ [step]: found[step] });
-      else setStep(STEPS[STEPS.indexOf(step) + 1]);
+      const checked = wide ? SIDES : [step];
+      const wrong = checked.filter((side) => found[side]);
+      if (wrong.length > 0) setErrors(Object.fromEntries(wrong.map((side) => [side, found[side]])));
+      else setStep(wide || step === 'away' ? 'toss' : 'away');
       return;
     }
     setErrors(found);
     if (Object.keys(found).length > 0) {
-      setStep(STEPS.find((name) => found[name]) ?? 'toss');
+      setStep(SIDES.find((side) => found[side]) ?? 'toss');
       return;
     }
     await save.run('PUT', values);
   }
 
-  const tabs = [
-    { key: 'home', label: match.home.shortName },
-    { key: 'away', label: match.away.shortName },
-    { key: 'toss', label: 'Toss' },
-  ];
-  const problem = isLast ? (allErrors.winner ?? allErrors.decision) : allErrors[step];
-  // The server can refuse a side while the toss step is showing.
-  const elsewhere = isLast && (allErrors.home ?? allErrors.away);
+  const tabs = wide
+    ? [{ key: 'home', label: 'Pick the sides' }, { key: 'toss', label: 'Toss' }]
+    : [{ key: 'home', label: match.home.shortName }, { key: 'away', label: match.away.shortName }, { key: 'toss', label: 'Toss' }];
+  const problem = isLast && (allErrors.winner ?? allErrors.decision ?? allErrors.home ?? allErrors.away);
 
   return (
-    <Card aria-label="Toss" className="flex min-h-0 flex-1 flex-col">
-      <Tabs label="Toss steps" tone="card" items={tabs} value={step} onChange={setStep} />
-      {!isLast && (
-        <>
-          <div className="mt-2 mb-1 flex items-baseline justify-between gap-3">
-            <h2 className="truncate text-lg font-extrabold text-ink-950">{match[step].name}</h2>
-            <p role="status" className="shrink-0 text-sm font-semibold text-zinc-600 tabular-nums">
-              {values[step].length} of {most} picked
-            </p>
-          </div>
-          {match.squads[step].length < fewest && (
-            <p className="mb-1 text-sm text-zinc-600">
-              This squad has {match.squads[step].length} players and needs {fewest}. Add more from the Teams tab.
-            </p>
-          )}
-          <PlayerPicker
-            key={step}
-            label={`${match[step].name} squad`}
-            squad={match.squads[step]}
-            picks={values[step]}
-            limit={most}
-            onChange={(picks) => change(step, picks)}
-          />
-        </>
-      )}
-      {isLast && (
-        <div className="mt-3 flex-1 space-y-4">
-          <Choice
-            legend="Who won the toss?"
-            options={[
-              { value: 'home', label: match.home.name },
-              { value: 'away', label: match.away.name },
-            ]}
-            value={values.winner}
-            onChange={(winner) => change('winner', winner)}
-          />
-          <Choice
-            legend="They chose to"
-            options={[
-              { value: TOSS_DECISION.BAT, label: 'Bat first' },
-              { value: TOSS_DECISION.BOWL, label: 'Bowl first' },
-            ]}
-            value={values.decision}
-            onChange={(decision) => change('decision', decision)}
-          />
+    <>
+      <Tabs label="Toss steps" tone="surface" items={tabs} value={wide && !isLast ? 'home' : step} onChange={setStep} />
+      {isLast ? (
+        <CoinToss match={match} value={values} onChange={change} />
+      ) : (
+        <div className="flex min-h-0 flex-1 gap-4">
+          {(wide ? SIDES : [step]).map((side) => (
+            <SquadPicker
+              key={side}
+              match={match}
+              side={side}
+              picks={values[side]}
+              fewest={fewest}
+              most={most}
+              error={allErrors[side]}
+              onChange={(picks) => change({ [side]: picks })}
+              onSaved={onSaved}
+              className="flex"
+            />
+          ))}
         </div>
       )}
-      <div className="mt-2 shrink-0 space-y-2">
-        <FormError>{problem || elsewhere || save.error?.message}</FormError>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
+      <FormError>{problem || save.error?.message}</FormError>
+      <div className="flex shrink-0 gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        {isLast && match.toss && (
+          <Button
+            variant="danger"
+            disabled={save.busy}
+            onClick={() => window.confirm('Clear the toss and both sides?') && save.run('DELETE')}
+            className="max-sm:px-3"
+          >
+            Clear toss
           </Button>
-          {isLast && match.toss && (
-            <Button
-              variant="danger"
-              disabled={save.busy}
-              onClick={() => window.confirm('Clear the toss and both sides?') && save.run('DELETE')}
-              className="max-sm:px-3"
-            >
-              Clear toss
-            </Button>
-          )}
-          <Button disabled={save.busy} onClick={next} className="ml-auto">
-            {save.busy ? 'Saving…' : isLast ? 'Save toss' : 'Next'}
-          </Button>
-        </div>
+        )}
+        <Button disabled={save.busy} onClick={next} className="ml-auto">
+          {save.busy ? 'Saving…' : isLast ? 'Save toss' : 'Next'}
+        </Button>
       </div>
-    </Card>
+    </>
   );
 }

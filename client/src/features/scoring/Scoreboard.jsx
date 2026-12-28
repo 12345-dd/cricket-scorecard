@@ -42,6 +42,7 @@ export function Scoreboard({ innings, rules, teamName, nameOf, onSwap }) {
           <div className="min-w-0 text-right leading-tight lg:w-full lg:text-left">
             <p className="truncate font-bold lg:font-display lg:text-2xl lg:font-black">{teamName}</p>
             <p className="text-sm text-zinc-200 tabular-nums lg:text-base">
+              {innings.superOver && <b className="text-highlight-400">Super over, </b>}
               {oversText} of {plural(rules.oversPerInnings, 'over')}
             </p>
           </div>

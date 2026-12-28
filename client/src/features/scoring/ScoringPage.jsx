@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { Link, Navigate, useParams } from 'react-router';
 import {
   bowlerProblem, chaseSetup, computeMatch, EVENT, formatOvers, INNINGS_END, isExtraOver, MATCH_STATUS, previewRevision, SIDE,
+  superOverRules,
 } from '@cricket/shared';
 import { Button, buttonClass } from '../../components/Button.jsx';
+import { Crest } from '../../components/Crest.jsx';
 import { Page } from '../../components/Page.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
 import { request } from '../../lib/api.js';
@@ -104,9 +106,12 @@ function Console({ match, saved, path, userId, onForget }) {
   );
   if (!state) return frame(loadError ? <LoadError error={loadError} onRetry={session.load} /> : <Loading />);
 
-  const { rules } = match;
-  const number = state.innings.length;
-  const innings = state.innings[number - 1];
+  // The super over joins the match when its first batter is chosen.
+  const isStarting = open?.name === 'super-over' && Boolean(state.nextSuperOver);
+  const number = state.innings.length + (isStarting ? 1 : 0);
+  const innings = isStarting ? state.nextSuperOver : state.innings[number - 1];
+  const rules = innings.superOver ? superOverRules(match.rules) : match.rules;
+  const isChase = number % 2 === 0;
   const batting = innings.side;
   const bowling = other(batting);
   const close = () => {
@@ -152,7 +157,7 @@ function Console({ match, saved, path, userId, onForget }) {
       rules,
       battingLineup: match.sides[batting].map(({ id }) => id),
       bowlingLineup: match.sides[bowling].map(({ id }) => id),
-      ...(number === 2 && chaseSetup(state.innings[0])),
+      ...(isChase && chaseSetup(state.innings[number - 2])),
     };
     const entries = session.logOf(number);
     const change = replaceBall(entries, ballId, ball);
@@ -169,10 +174,10 @@ function Console({ match, saved, path, userId, onForget }) {
   function batterPanel() {
     const opening = innings.batters.length < 2;
     const timedOut = open?.name === 'timed-out';
-    const options = match.sides[batting].flatMap(({ id, name }) => {
+    const options = match.sides[batting].flatMap(({ id, name, ...marks }) => {
       const played = innings.batters.find(({ playerId }) => playerId === id);
-      if (!played) return [{ id, name }];
-      return played.status === 'RETIRED_HURT' && !timedOut ? [{ id, name, note: `Retired on ${played.runs}` }] : [];
+      if (!played) return [{ id, name, ...marks }];
+      return played.status === 'RETIRED_HURT' && !timedOut ? [{ id, name, ...marks, note: `Retired on ${played.runs}` }] : [];
     });
     const onlyRetired = options.length > 0 && options.every(({ note }) => note);
     const noneLeft = options.length === 0 || onlyRetired;
@@ -182,9 +187,9 @@ function Console({ match, saved, path, userId, onForget }) {
         detail={match[batting].name}
         players={options}
         onPick={(playerId) => record({ type: timedOut ? EVENT.BATTER_TIMED_OUT : EVENT.BATTER_IN, playerId })}
-        onBack={timedOut ? close : undefined}
+        onBack={timedOut || isStarting ? close : undefined}
         action={
-          !timedOut && (
+          !timedOut && !isStarting && (
             <div className="flex shrink-0 gap-2">
               {noneLeft && (
                 <Button
@@ -210,13 +215,14 @@ function Console({ match, saved, path, userId, onForget }) {
 
   function bowlerPanel() {
     const changing = !innings.needsBowler;
-    const options = match.sides[bowling].map(({ id, name }) => {
+    const options = match.sides[bowling].map(({ id, name, ...marks }) => {
       const problem = bowlerProblem({ rules, overs: innings.overs }, id);
       const figures = innings.bowlers.find(({ playerId }) => playerId === id);
       const figuresText = figures && `${figures.wickets}-${figures.runs} (${formatOvers(figures.legalBalls, rules.ballsPerOver)})`;
       return {
         id,
         name,
+        ...marks,
         problem,
         note: problem ? BOWLER_NOTES[problem.code] : [figuresText, isExtraOver({ rules, overs: innings.overs }, id) && 'extra over'].filter(Boolean).join(', '),
       };
@@ -281,8 +287,10 @@ function Console({ match, saved, path, userId, onForget }) {
             { key: 'penalty', label: 'Penalty runs', onClick: show('penalty') },
             {
               key: 'abandon',
-              label: 'Abandon match',
-              onClick: () => window.confirm('Abandon the match with no result?') && record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED }),
+              label: innings.superOver ? 'Stop the super over' : 'Abandon match',
+              onClick: () =>
+                window.confirm(innings.superOver ? 'Stop the super over? The match stays tied.' : 'Abandon the match with no result?') &&
+                record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED }),
             },
           ]}
         />
@@ -332,13 +340,31 @@ function Console({ match, saved, path, userId, onForget }) {
   };
 
   function finished() {
+    const { result, nextSuperOver } = state;
+    const shown = result.winner ? [result.winner] : ['home', 'away'];
     return (
-      <Panel title={resultText(state.result, match)} detail={scoreLine({ ...match, score: state.innings })}>
-        <p className="text-zinc-600">Made a mistake? Undo takes you back to the last ball.</p>
-        <div className="mt-auto grid grid-cols-2 gap-2">
+      <Panel title={resultText(result, match)} detail={scoreLine({ ...match, score: state.innings })}>
+        <div className="grid min-h-0 flex-1 place-content-center justify-items-center gap-2 overflow-hidden text-center sm:gap-4">
+          <div className="flex items-center gap-6">
+            {shown.map((side) => (
+              <Crest key={side} team={match[side]} opponent={side === 'away' ? match.home : undefined} className="h-20 motion-safe:animate-pop sm:h-32 short:h-16" />
+            ))}
+          </div>
+          <p className="text-zinc-600">
+            {nextSuperOver
+              ? `One over and two wickets each. ${match[nextSuperOver.side].name} bat first.`
+              : 'Made a mistake? Undo takes you back to the last ball.'}
+          </p>
+        </div>
+        {nextSuperOver && (
+          <Button variant="accent" onClick={show('super-over')} className="min-h-13 w-full text-lg">
+            {result.superOver ? 'Play another super over' : 'Play a super over'}
+          </Button>
+        )}
+        <div className="grid grid-cols-2 gap-2">
           {undoButton}
-          <Link to={path} className={buttonClass()}>
-            Done
+          <Link to={path} className={buttonClass(nextSuperOver ? 'secondary' : 'primary')}>
+            {nextSuperOver ? 'Leave it tied' : 'Done'}
           </Link>
         </div>
       </Panel>
@@ -346,9 +372,9 @@ function Console({ match, saved, path, userId, onForget }) {
   }
 
   function inningsBreak() {
-    const [first] = state.innings;
+    const first = state.innings[number - 2];
     return (
-      <Panel title="Innings break" detail={`${match[first.side].name} made ${scoreText(first)}`}>
+      <Panel title={innings.superOver ? 'Super over, halfway' : 'Innings break'} detail={`${match[first.side].name} made ${scoreText(first)}`}>
         <p className="font-semibold">
           {match[batting].name} need {plural(innings.target, 'run')} to win from {plural(rules.oversPerInnings, 'over')}.
         </p>
@@ -377,8 +403,8 @@ function Console({ match, saved, path, userId, onForget }) {
         />
       );
     }
-    if (state.status === MATCH_STATUS.COMPLETED) return finished();
-    if (number === 2 && innings.batters.length === 0 && open?.name !== 'chase') return inningsBreak();
+    if (state.status === MATCH_STATUS.COMPLETED && !isStarting) return finished();
+    if (isChase && innings.batters.length === 0 && open?.name !== 'chase') return inningsBreak();
     if (innings.needsBatter) return batterPanel();
     if (innings.needsBowler) return bowlerPanel();
     if (open && PANELS[open.name]) return PANELS[open.name]();

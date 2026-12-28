@@ -1,7 +1,7 @@
 import { Coins, Pencil, SquarePen, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { computeMatch, MATCH_STATUS, TOSS_DECISION } from '@cricket/shared';
+import { MATCH_STATUS, TOSS_DECISION } from '@cricket/shared';
 import { Button, buttonClass, IconButton } from '../../components/Button.jsx';
 import { Page } from '../../components/Page.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
@@ -14,6 +14,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { MatchBanner } from './MatchBanner.jsx';
 import { EditMatchDialog } from './MatchDialogs.jsx';
 import { resultText } from './score.js';
+import { Scorecard } from './Scorecard.jsx';
 import { SideCard } from './SideCard.jsx';
 import { TossForm } from './TossForm.jsx';
 
@@ -27,7 +28,8 @@ function tossSummary({ toss, home, away }) {
 
 function headline(match) {
   if (match.result) return resultText(match.result, match);
-  return tossSummary(match);
+  const superOver = match.score.at(-1)?.superOver;
+  return superOver ? 'Super over in progress' : tossSummary(match);
 }
 
 function subline(match) {
@@ -35,27 +37,13 @@ function subline(match) {
   return match.scorer ? `Scorer: ${match.scorer.name}` : 'No scorer yet';
 }
 
-// What each side did, worked out from the scoring log: { home: { batting, bowling }, away }.
-function figuresFrom(match, log) {
-  const ids = (side) => match.sides[side].map(({ id }) => id);
-  const { innings } = computeMatch({ rules: match.rules, toss: match.toss, sides: { home: ids('home'), away: ids('away') } }, log);
-  const figuresOf = (side) => ({
-    batting: (innings.find((one) => one.side === side)?.batters ?? []).map((batter) => ({ ...batter, notOut: batter.status !== 'OUT' })),
-    bowling: innings.find((one) => one.side !== side)?.bowlers ?? [],
-  });
-  return { home: figuresOf('home'), away: figuresOf('away') };
-}
-
-// Large screens show both teams. Small screens use tabs.
-function Sides({ match, path }) {
+// The players of both teams, until play starts. Large screens show both. Small screens use tabs.
+function Sides({ match }) {
   const [side, setSide] = useState('home');
-  const { data, error } = useResource(match.toss && match.score.length > 0 ? `${path}/events` : null);
-  const figures = useMemo(() => (data?.log.length > 0 ? figuresFrom(match, data.log) : null), [match, data]);
   const shownOn = (key) => (side === key ? 'flex' : 'hidden lg:flex');
 
   return (
     <>
-      <FormError>{error?.message}</FormError>
       <Tabs
         label="Team"
         tone="surface"
@@ -68,8 +56,8 @@ function Sides({ match, path }) {
         className="lg:hidden"
       />
       <div className="flex min-h-0 flex-1 gap-4">
-        <SideCard match={match} side="home" figures={figures?.home} className={shownOn('home')} />
-        <SideCard match={match} side="away" figures={figures?.away} className={shownOn('away')} />
+        <SideCard match={match} side="home" className={shownOn('home')} />
+        <SideCard match={match} side="away" className={shownOn('away')} />
       </div>
     </>
   );
@@ -106,19 +94,21 @@ export function MatchPage() {
     );
   }
 
+  const hasScorecard = Boolean(match.toss) && match.score.length > 0;
   const beforeFirstBall = [SCHEDULED, TOSS].includes(match.status);
   if (mode === 'toss') {
     return (
-      <Page title={`${match.home.shortName} v ${match.away.shortName}`} back={back}>
+      <Page title={`${match.home.shortName} v ${match.away.shortName}, sides and toss`} back={back}>
         <TossForm match={match} path={path} onSaved={reload} onClose={() => setMode(null)} />
       </Page>
     );
   }
 
-  return (
-    <Page title={`Match ${match.number}`} hasHero back={back}>
+  const banner = (
+    <>
       <MatchBanner
         match={match}
+        slim={hasScorecard}
         userId={user.id}
         headline={headline(match)}
         subline={subline(match)}
@@ -152,13 +142,30 @@ export function MatchPage() {
                   {match.status === LIVE ? 'Keep scoring' : 'Start scoring'}
                 </Link>
               )}
+              {match.result?.type === 'TIE' && !match.result.givenUp && (
+                <Link to={`${path}/score`} className={`${buttonClass('accent')} max-sm:px-3.5`}>
+                  Super over
+                </Link>
+              )}
               {match.result && <IconButton icon={SquarePen} label="Correct the score" onClick={() => navigate(`${path}/score`)} />}
             </>
           )
         }
       />
       <FormError>{(openEdit.error ?? remove.error ?? error)?.message}</FormError>
-      <Sides match={match} path={path} />
+    </>
+  );
+
+  return (
+    <Page title={`Match ${match.number}`} hasHero back={back}>
+      {hasScorecard ? (
+        <Scorecard match={match} path={path} banner={banner} />
+      ) : (
+        <>
+          {banner}
+          <Sides match={match} />
+        </>
+      )}
       {mode === 'edit' && (
         <EditMatchDialog match={match} path={path} scorers={scorers} onSaved={reload} onClose={() => setMode(null)} />
       )}

@@ -5,17 +5,36 @@ import { Button, IconButton } from '../../components/Button.jsx';
 import { Crest } from '../../components/Crest.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
 import { FormError } from '../../components/PageState.jsx';
+import { PlayerMarks } from '../../components/PlayerRole.jsx';
 import { request } from '../../lib/api.js';
 import { teamLook } from '../../lib/teamLook.js';
 import { useAction } from '../../lib/useAction.js';
+import { PlayerDialog } from './PlayerDialog.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
 import { AddPlayersDialog, RenameTeamDialog } from './TeamDialogs.jsx';
 
-function PlayerRow({ number, player, busy, onRemove }) {
+function PlayerRow({ number, player, busy, onEdit, onRemove }) {
   return (
     <li className="flex items-center gap-3 border-b border-zinc-100">
       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-100 text-xs font-extrabold text-primary-700 tabular-nums">{number}</span>
-      <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
+      {onEdit ? (
+        <button
+          type="button"
+          aria-label={`Role of ${player.name}`}
+          title="Set role or captain"
+          onClick={onEdit}
+          className="group flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control text-left font-semibold"
+        >
+          <span className="truncate group-hover:underline">{player.name}</span>
+          <PlayerMarks player={player} className="text-primary-600" />
+          {!player.role && !player.isCaptain && <span className="shrink-0 text-sm font-semibold text-primary-600">Set role</span>}
+        </button>
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+          <span className="truncate">{player.name}</span>
+          <PlayerMarks player={player} className="text-primary-600" />
+        </span>
+      )}
       {onRemove && (
         <button
           type="button"
@@ -35,6 +54,8 @@ function PlayerRow({ number, player, busy, onRemove }) {
 // One team and its squad. onBack returns to the list on small screens.
 export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onChanged, onBack }) {
   const [dialog, setDialog] = useState(null);
+  // The id of the player whose role is being set.
+  const [editing, setEditing] = useState(null);
   const path = `/tournaments/${tournamentId}/teams/${team.id}`;
   const action = useAction(async (method, suffix = '', body = undefined) => {
     await request(method, `${path}${suffix}`, body);
@@ -42,8 +63,11 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
   });
   const setStatus = (status) => action.run('PUT', '/status', { status });
   const look = teamLook(team);
+  const edited = team.players.find(({ id }) => id === editing);
+  const afterEdited = edited && team.players[team.players.indexOf(edited) + 1];
+  const leader = team.players.find(({ isCaptain }) => isCaptain)?.name ?? team.captainName;
   const missing = playersPerSide - team.players.length;
-  const detail = [team.captainName && `Captain ${team.captainName}`, missing > 0 && `Needs ${missing} more`].filter(Boolean).join(', ');
+  const detail = [leader && `Captain ${leader}`, missing > 0 && `Needs ${missing} more`].filter(Boolean).join(', ');
   const dialogProps = { team, path, onSaved: onChanged, onClose: () => setDialog(null) };
 
   return (
@@ -109,6 +133,7 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
               number={index + 1}
               player={player}
               busy={action.busy}
+              onEdit={team.canEdit ? () => setEditing(player.id) : undefined}
               onRemove={
                 team.canEdit &&
                 (() => window.confirm(`Remove ${player.name} from ${team.name}?`) && action.run('DELETE', `/players/${player.id}`))
@@ -117,6 +142,9 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
           )}
         />
       </div>
+      {edited && (
+        <PlayerDialog key={edited.id} player={edited} path={path} onSaved={onChanged} onNext={afterEdited && (() => setEditing(afterEdited.id))} onClose={() => setEditing(null)} />
+      )}
       {dialog === 'players' && <AddPlayersDialog {...dialogProps} />}
       {dialog === 'rename' && <RenameTeamDialog {...dialogProps} />}
     </section>

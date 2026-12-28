@@ -139,11 +139,25 @@ describe('scoring', () => {
     expect((await scoring()).lastSeq).toBe(3);
   });
 
+  it('settles a tie with a super over', async () => {
+    await open();
+    await add(1, four, ...dots(5));
+    await openChase();
+    expect((await add(2, four, ...dots(5))).body).toMatchObject({ status: 'COMPLETED', result: { type: 'TIE' } });
+    expect((await add(3, batter(away[0]), batter(away[1]), bowler(home[0]))).body).toMatchObject({ status: 'LIVE', result: null });
+    await add(3, six, ...dots(5));
+    const { body } = await add(4, batter(home[0]), batter(home[1]), bowler(away[0]), ...dots(6));
+    expect(body).toMatchObject({ status: 'COMPLETED', result: { type: 'WIN', winner: 'away', superOver: 1 } });
+    const { match } = (await scorer.get(path)).body;
+    expect(match.score.map(({ side, superOver, runs }) => [side, superOver, runs])).toEqual([['home', undefined, 4], ['away', undefined, 4], ['away', 1, 6], ['home', 1, 0]]);
+  });
+
   it('refuses gaps, unknown players and malformed entries', async () => {
     expect((await post(entriesFrom(2, 1, [batter(home[0])]))).body.error.code).toBe('LOG_CHANGED');
     expect((await post(entriesFrom(1, 1, [batter(away[0])]))).body.error.code).toBe('NOT_IN_LINEUP');
     expect((await post(entriesFrom(1, 2, [batter(away[0])]))).body.error.code).toBe('SECOND_INNINGS_STARTED');
-    expect((await post(entriesFrom(1, 3, [batter(home[0])]))).status).toBe(400);
+    expect((await post(entriesFrom(1, 3, [batter(home[0])]))).body.error.code).toBe('SUPER_OVER_STARTED');
+    expect((await post(entriesFrom(1, 13, [batter(home[0])]))).status).toBe(400);
     expect((await post(entriesFrom(1, 1, [ball(99)]))).status).toBe(400);
     expect((await post([])).status).toBe(400);
     expect((await scoring()).status).toBe('TOSS');

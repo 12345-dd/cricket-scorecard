@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import {
-  addPlayersSchema, newTeamSchema, ROLE, teamDetailsSchema, teamStatusSchema,
+  addPlayersSchema, newTeamSchema, playerDetailsSchema, ROLE, teamDetailsSchema, teamStatusSchema,
 } from '@cricket/shared';
 import { requireTournamentRole } from '../../middleware/require-tournament-role.js';
 import { validateBody } from '../../middleware/validate-body.js';
@@ -9,7 +9,7 @@ import { AppError } from '../../utils/app-error.js';
 import { Membership } from '../tournaments/membership.model.js';
 import { Team } from './team.model.js';
 import {
-  addPlayers, addTeam, removePlayer, removeTeam, setTeamStatus, updateTeam,
+  addPlayers, addTeam, removePlayer, removeTeam, setTeamStatus, updatePlayer, updateTeam,
 } from './teams.service.js';
 
 // Finds the team inside this tournament, for its captain or the organizer.
@@ -58,6 +58,13 @@ export function createTeamsRouter() {
 
   router.post('/:teamId/players', loadManagedTeam, validateBody(addPlayersSchema), async (req, res) => {
     await addPlayers(req.team, req.body.players);
+    res.status(204).end();
+  });
+
+  router.put('/:teamId/players/:playerId', loadManagedTeam, validateBody(playerDetailsSchema), async (req, res) => {
+    const { playerId } = req.params;
+    if (!mongoose.isValidObjectId(playerId)) throw new AppError(404, 'NOT_FOUND', 'This player is no longer in the squad');
+    await updatePlayer(req.team, playerId, req.body);
     res.status(204).end();
   });
 

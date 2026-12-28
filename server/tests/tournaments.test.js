@@ -172,6 +172,18 @@ describe('teams', () => {
     ]) expect((await attempt).status).toBe(403);
   });
 
+  it('keeps what each player does, with one captain a team', async () => {
+    const [{ players }] = (await view(captain)).teams;
+    const set = (who, player, body) => who.put(`${teamPath}/players/${player.id}`, body);
+    expect(players[0]).toMatchObject({ role: null, isCaptain: true });
+    expect((await set(captain, players[1], { role: 'KEEPER', isCaptain: true })).status).toBe(204);
+    const updated = (await view(captain)).teams[0].players;
+    expect(updated.map(({ role, isCaptain }) => [role, isCaptain]).slice(0, 2)).toEqual([[null, false], ['KEEPER', true]]);
+    expect((await set(captain, players[1], { role: 'UMPIRE', isCaptain: false })).status).toBe(400);
+    expect((await set(captain, { id: 'nobody' }, { role: null, isCaptain: false })).status).toBe(404);
+    expect((await set(stranger, players[1], { role: null, isCaptain: false })).status).toBe(403);
+  });
+
   it('adds a pasted list completely or not at all', async () => {
     const res = await captain.post(`${teamPath}/players`, { players: ['New One', 'dev'] });
     expect(res.body.error.fields.players).toMatch(/dev is already in the squad/);

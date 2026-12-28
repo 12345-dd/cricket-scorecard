@@ -95,8 +95,9 @@ const currentOver = (state) => {
 };
 const findPlayer = (list, playerId) => list.find((entry) => entry.playerId === playerId);
 
+// rules.wicketLimit is only set for a super over.
 const maxWickets = ({ rules, battingLineup }) =>
-  battingLineup.length - (rules.lastManStands ? 0 : 1);
+  Math.min(rules.wicketLimit ?? Infinity, battingLineup.length - (rules.lastManStands ? 0 : 1));
 
 // True once everyone has had a turn and one batter is left. A retired hurt batter may still rejoin.
 const isLastManStanding = (state) =>

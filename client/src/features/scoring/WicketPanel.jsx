@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { canBeOut, DISMISSAL, WICKET_END } from '@cricket/shared';
+import { canBeOut, DISMISSAL, PLAYER_ROLE, WICKET_END } from '@cricket/shared';
 import { Button } from '../../components/Button.jsx';
 import { DISMISSAL_LABELS } from './ball.js';
 import { Panel, Tile, TileGrid } from './Panel.jsx';
@@ -8,6 +8,8 @@ import { PlayerPanel } from './PlayerPanel.jsx';
 const { CAUGHT, STUMPED, RUN_OUT, OBSTRUCTING_FIELD } = DISMISSAL;
 const EITHER_BATTER = [RUN_OUT, OBSTRUCTING_FIELD];
 const FIELDER_QUESTIONS = { [CAUGHT]: 'Who caught it?', [STUMPED]: 'Who stumped them?', [RUN_OUT]: 'Who ran them out?' };
+
+const keepersFirst = (fielders) => fielders.toSorted((a, b) => (b.role === PLAYER_ROLE.KEEPER) - (a.role === PLAYER_ROLE.KEEPER));
 
 function Choice({ label, options, value, onChange }) {
   return (
@@ -63,7 +65,7 @@ export function WicketPanel({ mode, innings, batters, fielders, onOut, onBack })
     return (
       <PlayerPanel
         title={FIELDER_QUESTIONS[kind]}
-        players={fielders.map((fielder) => ({ ...fielder, note: fielder.id === innings.bowlerId ? 'Bowling' : null }))}
+        players={(kind === STUMPED ? keepersFirst(fielders) : fielders).map((fielder) => ({ ...fielder, note: fielder.id === innings.bowlerId ? 'Bowling' : null }))}
         onPick={(fielderId) => finish(kind, fielderId)}
         onBack={() => (EITHER_BATTER.includes(kind) ? setAsking(false) : setKind(null))}
         action={<Button variant="secondary" className="shrink-0 px-3.5" onClick={() => finish(kind)}>Not sure</Button>}

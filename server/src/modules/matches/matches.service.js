@@ -7,6 +7,7 @@ import { isDuplicate } from '../../utils/is-duplicate.js';
 import { deleteLogs } from '../scoring/scoring.service.js';
 import { Player } from '../teams/player.model.js';
 import { Team } from '../teams/team.model.js';
+import { presentPlayer } from '../teams/teams.service.js';
 import { Membership } from '../tournaments/membership.model.js';
 import { Tournament } from '../tournaments/tournament.model.js';
 import { findMyPlaces, openTournament } from '../tournaments/tournaments.service.js';
@@ -82,8 +83,9 @@ export async function getMatch(tournamentId, matchId, userId) {
 
   const players = await Player.find({ teamId: { $in: [match.homeId._id, match.awayId._id] } }).sort({ _id: 1 });
   const squadOf = (team) =>
-    players.filter(({ teamId }) => teamId.equals(team._id)).map(({ id, name }) => ({ id, name }));
-  const sideOf = (picks) => picks.map(({ playerId, name }) => ({ id: playerId.toString(), name }));
+    players.filter(({ teamId }) => teamId.equals(team._id)).map(presentPlayer);
+  const sideOf = (picks) =>
+    picks.map(({ playerId, name, role, isCaptain }) => ({ id: playerId.toString(), name, role, isCaptain }));
 
   return {
     ...presentMatch(match, { userId, isOrganizer }),
@@ -155,8 +157,13 @@ async function pickSide(teamId, playerIds, rules) {
   if (players.length > rules.playersPerSide) return { problem: `Pick ${rules.playersPerSide} players or fewer` };
   const fewest = minimumSide(rules);
   if (players.length < fewest) return { problem: `Pick at least ${fewest}, so every over can be bowled` };
-  const nameOf = new Map(players.map(({ id, name }) => [id, name]));
-  return { picks: playerIds.map((playerId) => ({ playerId, name: nameOf.get(playerId) })) };
+  const found = new Map(players.map((player) => [player.id, player]));
+  return {
+    picks: playerIds.map((playerId) => {
+      const { name, role, isCaptain } = found.get(playerId);
+      return { playerId, name, role, isCaptain };
+    }),
+  };
 }
 
 // Can be done again, to correct it, until the first ball.

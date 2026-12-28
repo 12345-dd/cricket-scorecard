@@ -6,6 +6,13 @@ export const TEAM_STATUS = Object.freeze({
   REJECTED: 'REJECTED',
 });
 
+export const PLAYER_ROLE = Object.freeze({
+  BATTER: 'BATTER',
+  BOWLER: 'BOWLER',
+  ALL_ROUNDER: 'ALL_ROUNDER',
+  KEEPER: 'KEEPER',
+});
+
 // Names that differ only by case or spacing are treated as the same.
 export const nameKey = (name) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
