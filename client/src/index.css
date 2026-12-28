@@ -6,6 +6,7 @@
 
 /* Cards that have been given extra height. The card's list item needs [container-type:size]. */
 @custom-variant roomy (@container (min-height: 9rem));
+@custom-variant airy (@container (min-height: 6rem));
 
 /* To change the app's colours, edit client/theme.js. These are its shades, named by their job.
    The app's own mark is the hand-operated scoreboard: numbers hung on plates. */

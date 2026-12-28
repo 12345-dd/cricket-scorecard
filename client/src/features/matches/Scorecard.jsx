@@ -3,10 +3,10 @@ import { Card } from '../../components/Card.jsx';
 import { Crest } from '../../components/Crest.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
 import { FormError, Loading } from '../../components/PageState.jsx';
+import { PlayerBadge } from '../../components/PlayerBadge.jsx';
 import { PlayerMarks } from '../../components/PlayerRole.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
 import { plural } from '../../lib/format.js';
-import { initials } from '../../lib/initials.js';
 import { teamLook } from '../../lib/teamLook.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { useResource } from '../../lib/useResource.js';
@@ -59,9 +59,7 @@ function BatterRow({ row, most, look }) {
   const { player, runs, balls, fours, sixes, strikeRate, howOut, fall, atCrease, onStrike, waiting } = row;
   return (
     <li className={`relative flex items-center gap-1 border-b-4 border-zinc-100 px-1.5 ${atCrease ? 'bg-primary-50' : ''}`}>
-      <span aria-hidden="true" className={`mr-1.5 grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold text-white max-sm:hidden ${waiting ? 'opacity-45' : ''}`} style={{ background: look.colour }}>
-        {initials(player.name)}
-      </span>
+      <PlayerBadge name={player.name} look={look} className={`mr-1.5 size-7 text-xs max-sm:hidden ${waiting ? 'opacity-45' : ''}`} />
       <div className="flex min-w-0 flex-1 flex-col xl:flex-row xl:items-center xl:gap-3">
         <span className={`flex min-w-0 items-center gap-2 leading-tight xl:flex-1 ${waiting ? 'font-medium text-zinc-600' : 'font-bold text-ink-950'}`}>
           {onStrike && <span title="On strike" className="size-2 shrink-0 rounded-full bg-highlight-400 ring-2 ring-ink-950" />}

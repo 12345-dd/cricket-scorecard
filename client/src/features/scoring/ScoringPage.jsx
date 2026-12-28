@@ -1,4 +1,4 @@
-import { CloudOff, CloudUpload, Undo2 } from 'lucide-react';
+import { CirclePlus, CircleSlash, CloudOff, CloudUpload, LogOut, Pencil, RefreshCw, Undo2, UserX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import {
@@ -12,6 +12,7 @@ import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
 import { Stage } from '../../components/Stage.jsx';
 import { request } from '../../lib/api.js';
 import { plural } from '../../lib/format.js';
+import { teamLook } from '../../lib/teamLook.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { resultText, scoreLine } from '../matches/score.js';
@@ -116,6 +117,8 @@ function Console({ match, saved, path, userId, onForget }) {
   const isChase = number % 2 === 0;
   const batting = innings.side;
   const bowling = other(batting);
+  const opponentOf = (side) => (side === 'away' ? match.home : undefined);
+  const lookOf = (side) => teamLook(match[side], opponentOf(side));
   const close = () => {
     setOpen(null);
     setMode(PLAIN);
@@ -187,6 +190,8 @@ function Console({ match, saved, path, userId, onForget }) {
       <PlayerPanel
         title={timedOut ? 'Who was timed out?' : opening ? (innings.strikerId ? 'Who is at the other end?' : 'Who faces the first ball?') : 'Who is in next?'}
         detail={match[batting].name}
+        step={opening && !timedOut ? (innings.strikerId ? 2 : 1) : undefined}
+        look={lookOf(batting)}
         players={options}
         onPick={(playerId) => record({ type: timedOut ? EVENT.BATTER_TIMED_OUT : EVENT.BATTER_IN, playerId })}
         onBack={timedOut || isStarting ? close : undefined}
@@ -233,6 +238,8 @@ function Console({ match, saved, path, userId, onForget }) {
     return (
       <PlayerPanel
         title={changing ? 'Who takes over the ball?' : 'Who bowls next?'}
+        step={!changing && innings.overs.length === 0 ? 3 : undefined}
+        look={lookOf(bowling)}
         detail={nobodyCan ? 'Everyone has reached a limit, so anyone may bowl' : match[bowling].name}
         players={options.map(({ problem, ...option }) => ({ ...option, disabled: option.id === innings.bowlerId || (Boolean(problem) && !nobodyCan) }))}
         onPick={(playerId) => record({ type: EVENT.BOWLER_CHANGED, playerId, ...(nobodyCan && { exception: true }) })}
@@ -264,6 +271,7 @@ function Console({ match, saved, path, userId, onForget }) {
         innings={innings}
         batters={batters}
         fielders={match.sides[bowling]}
+        fieldingLook={lookOf(bowling)}
         onBack={() => setOpen(null)}
         onOut={({ wicket, runs }) => {
           // Only a run out or obstruction can follow byes or a wall hit.
@@ -277,18 +285,20 @@ function Console({ match, saved, path, userId, onForget }) {
       <Panel title="More" onBack={close}>
         <TileGrid
           options={[
-            { key: 'fix', label: 'Correct an earlier ball', disabled: innings.overs.length === 0, onClick: show('fix') },
-            { key: 'bowler', label: 'Change bowler mid-over', onClick: show('bowler') },
-            { key: 'retire', label: 'Batter retires', onClick: show('retire') },
+            { key: 'fix', label: 'Correct an earlier ball', icon: Pencil, disabled: innings.overs.length === 0, onClick: show('fix') },
+            { key: 'bowler', label: 'Change bowler mid-over', icon: RefreshCw, onClick: show('bowler') },
+            { key: 'retire', label: 'Batter retires', icon: LogOut, onClick: show('retire') },
             {
               key: 'non-striker',
               label: 'Bowler runs out non-striker',
+              icon: UserX,
               disabled: innings.lastManStanding,
               onClick: () => window.confirm(`${nameOf(innings.nonStrikerId)} is run out by the bowler?`) && record({ type: EVENT.NON_STRIKER_RUN_OUT }),
             },
-            { key: 'penalty', label: 'Penalty runs', onClick: show('penalty') },
+            { key: 'penalty', label: 'Penalty runs', icon: CirclePlus, onClick: show('penalty') },
             {
               key: 'abandon',
+              icon: CircleSlash,
               label: innings.superOver ? 'Stop the super over' : 'Abandon match',
               onClick: () =>
                 window.confirm(innings.superOver ? 'Stop the super over? The match stays tied.' : 'Abandon the match with no result?') &&
@@ -416,7 +426,7 @@ function Console({ match, saved, path, userId, onForget }) {
   const canSwap = !problem && !innings.endReason && innings.strikerId && innings.nonStrikerId;
   return frame(
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-4 lg:grid lg:max-h-190 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] lg:grid-rows-[minmax(0,1fr)]">
-      <Scoreboard innings={innings} rules={rules} team={match[batting]} opponent={batting === 'away' ? match.home : undefined} nameOf={nameOf} onSwap={canSwap ? () => record({ type: EVENT.STRIKE_SWAPPED }) : undefined} />
+      <Scoreboard innings={innings} rules={rules} team={match[batting]} opponent={opponentOf(batting)} look={lookOf(batting)} bowlingLook={lookOf(bowling)} nameOf={nameOf} onSwap={canSwap ? () => record({ type: EVENT.STRIKE_SWAPPED }) : undefined} />
       <div className="relative flex max-h-160 min-h-0 lg:max-h-none flex-1 flex-col gap-2">
         {/* On phones it lies over the scoreboard, so the buttons never move or shrink. */}
         {error && (

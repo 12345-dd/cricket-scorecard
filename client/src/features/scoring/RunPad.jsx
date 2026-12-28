@@ -7,6 +7,13 @@ import { Panel } from './Panel.jsx';
 const { WIDE, NO_BALL } = DELIVERY_KIND;
 const { BYE, LEG_BYE, BAT } = RUNS_FROM;
 
+const CAPTIONS = { 0: 'Dot ball', 1: 'Single', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six' };
+const KEY_TONES = {
+  4: 'bg-panel text-highlight-400',
+  6: 'bg-highlight-400 text-ink-950 enabled:hover:bg-highlight-300',
+};
+const PLAIN_KEY = 'bg-linear-to-br from-primary-50 to-primary-100 text-ink-950 ring-1 ring-primary-200/70 ring-inset enabled:hover:ring-2 enabled:hover:ring-primary-500';
+
 function promptFor(mode, wall, innings) {
   if (mode.kind === WIDE) return 'Wide. Runs they ran as well?';
   const start = mode.kind === NO_BALL ? 'No-ball. ' : '';
@@ -53,12 +60,14 @@ export function RunPad({ mode, onMode, innings, rules, onRun, onWall, footer, ti
         {RUN_KEYS.map((key) => (
           <button
             key={key.label}
+            aria-label={key.label}
             type="button"
             disabled={!isKeyAllowed(key, mode, innings)}
             onClick={() => onRun(key)}
-            className={`min-h-11 min-w-0 rounded-xl leading-none font-extrabold tabular-nums transition-colors disabled:opacity-30 ${key.label.length > 1 ? 'text-lg sm:text-2xl' : 'text-3xl sm:text-4xl'} ${key.boundary ? 'bg-primary-600 text-highlight-400 enabled:hover:bg-primary-700' : 'bg-primary-100 text-ink-950 enabled:hover:bg-primary-200'}`}
+            className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl leading-none font-extrabold tabular-nums shadow-card transition disabled:opacity-30 motion-safe:enabled:active:scale-95 ${key.label.length > 1 ? 'text-lg sm:text-2xl' : 'text-3xl sm:text-5xl'} ${(key.boundary && KEY_TONES[key.runs]) || PLAIN_KEY}`}
           >
             {key.label}
+            {CAPTIONS[key.label] && <span className="text-sm font-semibold opacity-80 max-sm:hidden">{CAPTIONS[key.label]}</span>}
           </button>
         ))}
       </div>
