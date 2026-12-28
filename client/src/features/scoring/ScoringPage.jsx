@@ -1,6 +1,6 @@
 import { CloudOff, CloudUpload, Undo2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, Navigate, useBlocker, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import {
   bowlerProblem, chaseSetup, computeMatch, EVENT, formatOvers, INNINGS_END, MATCH_STATUS, previewRevision, SIDE,
 } from '@cricket/shared';
@@ -10,15 +10,18 @@ import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
 import { request } from '../../lib/api.js';
 import { plural } from '../../lib/format.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
-import { useResource } from '../../lib/useResource.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 import { resultText, scoreLine, scoreText } from '../matches/score.js';
 import { describeBall, makeBall, PLAIN, withWall } from './ball.js';
 import { FixPanel } from './FixPanel.jsx';
 import { Panel, TileGrid } from './Panel.jsx';
 import { PlayerPanel } from './PlayerPanel.jsx';
+import { ProblemPanel } from './ProblemPanel.jsx';
 import { PadFooter, RunPad } from './RunPad.jsx';
+import { createSaver } from './savedMatches.js';
 import { Scoreboard } from './Scoreboard.jsx';
 import { createScoringSession, replaceBall } from './session.js';
+import { useScoringMatch } from './useScoringMatch.js';
 import { WicketPanel } from './WicketPanel.jsx';
 
 // A second tap this soon is a slip, and could land on whatever has just replaced the first button.
@@ -26,77 +29,76 @@ const DOUBLE_TAP_MS = 350;
 const BOWLER_NOTES = { CONSECUTIVE_OVERS: 'Bowled the last over', BOWLER_QUOTA: 'No overs left' };
 const other = (side) => (side === 'home' ? 'away' : 'home');
 
-function SaveStatus({ unsaved, offline }) {
+const setupOf = ({ rules, toss, sides }) => {
+  const ids = (side) => sides[side].map(({ id }) => id);
+  return { rules, toss, sides: { home: ids('home'), away: ids('away') } };
+};
+
+function SaveStatus({ unsaved, offline, isKept }) {
   if (unsaved === 0) return null;
   const Icon = offline ? CloudOff : CloudUpload;
   return (
     <p role="status" className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold whitespace-nowrap ${offline ? 'bg-highlight-300 text-ink-950' : 'text-zinc-600'}`}>
       <Icon size={17} aria-hidden="true" />
-      {offline ? `${unsaved} not sent yet` : <span className="max-sm:sr-only">Saving…</span>}
+      {offline ? (isKept ? `${unsaved} to send` : 'Keep this page open') : <span className="max-sm:sr-only">Saving…</span>}
     </p>
   );
 }
 
-function useSession(match, path) {
-  const [session] = useState(() => {
-    const ids = (side) => match.sides[side].map(({ id }) => id);
-    return createScoringSession({
-      setup: { rules: match.rules, toss: match.toss, sides: { home: ids('home'), away: ids('away') } },
+// Returns the session, its state, and whether this device is able to keep the match.
+function useSession({ match, saved, path, userId }) {
+  const [isKept, setIsKept] = useState(true);
+  const [session] = useState(() =>
+    createScoringSession({
+      setup: setupOf(match),
+      saved,
+      save: createSaver({ matchId: match.id, userId, match }, setIsKept),
       fetchLog: () => request('GET', `${path}/events`),
       send: (entries) => request('POST', `${path}/events`, { entries }),
-    });
-  });
+    }),
+  );
   const state = useSyncExternalStore(session.subscribe, session.getState);
 
   useEffect(() => {
+    // Asks the browser not to clear this device's copy when space runs low.
+    navigator.storage?.persist?.();
+    const wake = () => document.visibilityState === 'visible' && session.flush();
     session.start();
     window.addEventListener('online', session.flush);
+    document.addEventListener('visibilitychange', wake);
     return () => {
       session.stop();
       window.removeEventListener('online', session.flush);
+      document.removeEventListener('visibilitychange', wake);
     };
   }, [session]);
 
-  // Unsent balls would be lost by leaving the page.
-  const { unsaved } = state;
+  // Some private windows cannot keep anything. Then leaving would lose unsent balls.
+  const atRisk = !isKept && state.unsaved > 0;
   useEffect(() => {
-    if (unsaved === 0) return undefined;
+    if (!atRisk) return undefined;
     const warn = (event) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [unsaved]);
-  const blocker = useBlocker(unsaved > 0);
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return;
-    if (window.confirm(`${plural(unsaved, 'change')} not sent yet. Leave and lose ${unsaved === 1 ? 'it' : 'them'}?`)) blocker.proceed();
-    else blocker.reset();
-  }, [blocker, unsaved]);
+  }, [atRisk]);
 
-  return [session, state];
+  return [session, state, isKept];
 }
 
-function Console({ match, path, matchPage }) {
-  const [session, { log, unsaved, offline, error, loadError }] = useSession(match, path);
+function Console({ match, saved, path, userId, onForget }) {
+  const [session, { log, unsaved, offline, error, loadError, problem }, isKept] = useSession({ match, saved, path, userId });
   const [mode, setMode] = useState(PLAIN);
   // Which choice is open in place of the run pad: { name, ...details }, or null.
   const [open, setOpen] = useState(null);
   const lastTap = useRef(0);
 
-  const state = useMemo(
-    () =>
-      log &&
-      computeMatch(
-        { rules: match.rules, toss: match.toss, sides: { home: match.sides.home.map(({ id }) => id), away: match.sides.away.map(({ id }) => id) } },
-        log,
-      ),
-    [log, match],
-  );
+  const state = useMemo(() => log && computeMatch(setupOf(match), log), [log, match]);
   const names = useMemo(() => new Map([...match.sides.home, ...match.sides.away].map(({ id, name }) => [id, name])), [match]);
   const nameOf = (id) => names.get(id);
 
   const title = `${match.home.shortName} v ${match.away.shortName}`;
   const frame = (children) => (
-    <Page title={title} back={{ to: matchPage, label: 'Back to the match' }} status={<SaveStatus unsaved={unsaved} offline={offline} />}>
+    <Page title={title} back={{ to: path, label: 'Back to the match' }} status={!problem && <SaveStatus unsaved={unsaved} offline={offline} isKept={isKept} />}>
       {children}
     </Page>
   );
@@ -334,7 +336,7 @@ function Console({ match, path, matchPage }) {
         <p className="text-zinc-600">Made a mistake? Undo takes you back to the last ball.</p>
         <div className="mt-auto grid grid-cols-2 gap-2">
           {undoButton}
-          <Link to={matchPage} className={buttonClass()}>
+          <Link to={path} className={buttonClass()}>
             Done
           </Link>
         </div>
@@ -358,6 +360,22 @@ function Console({ match, path, matchPage }) {
   }
 
   function currentPanel() {
+    if (problem) {
+      return (
+        <ProblemPanel
+          problem={problem}
+          match={match}
+          setup={setupOf(match)}
+          log={log}
+          unsaved={unsaved}
+          onKeepMine={() => {
+            if (session.keepMine()) close();
+          }}
+          onForget={onForget}
+          onRetry={session.retry}
+        />
+      );
+    }
     if (state.status === MATCH_STATUS.COMPLETED) return finished();
     if (number === 2 && innings.batters.length === 0 && open?.name !== 'chase') return inningsBreak();
     if (innings.needsBatter) return batterPanel();
@@ -376,7 +394,7 @@ function Console({ match, path, matchPage }) {
     );
   }
 
-  const canSwap = !innings.endReason && innings.strikerId && innings.nonStrikerId;
+  const canSwap = !problem && !innings.endReason && innings.strikerId && innings.nonStrikerId;
   return frame(
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-4 lg:grid lg:max-h-160 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] lg:grid-rows-[minmax(0,1fr)]">
       <Scoreboard innings={innings} rules={rules} teamName={match[batting].name} nameOf={nameOf} onSwap={canSwap ? () => record({ type: EVENT.STRIKE_SWAPPED }) : undefined} />
@@ -395,18 +413,19 @@ function Console({ match, path, matchPage }) {
 
 export function ScoringPage() {
   const { tournamentId, matchId } = useParams();
-  const matchPage = `/tournaments/${tournamentId}/matches/${matchId}`;
-  const { data, error, reload } = useResource(matchPage);
-  const match = data?.match;
+  const { user } = useAuth();
+  const path = `/tournaments/${tournamentId}/matches/${matchId}`;
+  const { match, saved, error, otherTab, attempt, startAgain } = useScoringMatch(path, matchId, user.id);
   usePageTitle(match ? `Scoring ${match.home.shortName} v ${match.away.shortName}` : 'Scoring');
 
   if (!match) {
     return (
-      <Page title="Scoring" back={{ to: matchPage, label: 'Back to the match' }}>
-        {error ? <LoadError error={error} onRetry={reload} /> : <Loading />}
+      <Page title="Scoring" back={{ to: path, label: 'Back to the match' }}>
+        {otherTab && <p className="font-semibold">This match is open for scoring in another tab. Close that one to score here.</p>}
+        {!otherTab && (error ? <LoadError error={error} onRetry={startAgain} /> : <Loading />)}
       </Page>
     );
   }
-  if (!match.toss || !match.canScore) return <Navigate to={matchPage} replace />;
-  return <Console key={match.id} match={match} path={matchPage} matchPage={matchPage} />;
+  if (!(saved?.unsent > 0) && (!match.toss || !match.canScore)) return <Navigate to={path} replace />;
+  return <Console key={attempt} match={match} saved={saved} path={path} userId={user.id} onForget={() => startAgain({ forget: true })} />;
 }

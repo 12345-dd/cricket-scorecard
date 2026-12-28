@@ -2,10 +2,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { theme } from './theme.js';
+import { offlinePlugin } from './vite/offlinePlugin.js';
 import { themePlugin } from './vite/themePlugin.js';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), themePlugin(theme)],
+  plugins: [react(), tailwindcss(), themePlugin(theme), offlinePlugin()],
   server: {
     port: 5180,
     strictPort: true,

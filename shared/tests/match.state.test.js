@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeMatch, extendMatch, RULES_PRESETS, sideBattingFirst } from '@cricket/shared';
+import { computeMatch, extendMatch, RULES_PRESETS, sideBattingFirst, takeOver } from '@cricket/shared';
 import { ball, batter, bowler, dots, four, six, wicket } from './helpers.js';
 
 const ids = (prefix, size) => Array.from({ length: size }, (_, i) => `${prefix}${i + 1}`);
@@ -74,5 +74,42 @@ describe('extendMatch', () => {
     try { extendMatch(match, log, added); } catch (caught) { error = caught; }
     expect(error).toMatchObject({ code: 'BATTER_NEEDED', entryId: 'bad' });
     expect(log).toHaveLength(3);
+  });
+});
+
+describe('takeOver', () => {
+  // Every entry must be legal in turn, and the match must end up the same.
+  const check = (theirs, mine) => {
+    const added = takeOver(theirs, mine).map((entry, i) => ({ ...entry, id: `n${i}`, seq: theirs.length + i + 1 }));
+    const strip = (state) => JSON.parse(JSON.stringify(state, (key, value) => (key === 'id' ? undefined : value)));
+    expect(strip(extendMatch(match, theirs, added))).toEqual(strip(computeMatch(match, mine)));
+    return added;
+  };
+  const apart = (log, name) => log.map((entry, i) => (i < 5 ? entry : { ...entry, id: `${name}${i}` }));
+
+  it('replaces only what differs', () => {
+    const theirs = apart(logOf(...first.slice(0, 6)), 't');
+    const mine = apart(logOf(...first.slice(0, 5), [1, six], [1, ball(1)]), 'm');
+    expect(check(theirs, mine).map(({ event }) => event.type)).toEqual(['EVENTS_VOIDED', 'DELIVERY', 'DELIVERY']);
+    expect(check(theirs, theirs)).toEqual([]);
+  });
+
+  it('works across innings, corrections and undos', () => {
+    const mine = apart(logOf(...first, ...chaseStart, [2, four]), 'm');
+    const undo = { id: 'u', seq: 7, innings: 1, event: { type: 'EVENTS_VOIDED', targetIds: ['e4'] } };
+    const fixed = { id: 'f', seq: 14, innings: 1, event: { type: 'EVENTS_REPLACED', targetIds: ['e4'], replacements: [ball(2)] } };
+    const theirs = apart(logOf(...first, ...chaseStart, [2, six]), 't');
+    check(theirs, mine);
+    check(mine, [...mine, fixed]);
+    check([...mine, fixed], mine);
+    check([...logOf(...first.slice(0, 4)), { ...undo, seq: 5 }], mine);
+    check(mine, logOf(...first.slice(0, 4)));
+    check(mine, []);
+  });
+
+  it('takes off long spells in pieces the server accepts', () => {
+    const wides = Array.from({ length: 45 }, () => [1, { type: 'DELIVERY', kind: 'WIDE', runs: 0 }]);
+    const added = check(logOf(...first.slice(0, 3), ...wides), logOf(...first.slice(0, 3)));
+    expect(added.map(({ event }) => event.targetIds.length)).toEqual([20, 20, 5]);
   });
 });

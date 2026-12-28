@@ -25,6 +25,12 @@ To change the port or database, copy `server/.env.example` to `server/.env`.
 - `npm test`: run all tests. Server tests use temporary databases on your local MongoDB
 - `npm run build`: build the client
 
+## Scoring without a connection
+
+Every ball is kept on the phone and sent when the connection returns, even if the page was closed. Open the match for scoring once while online first.
+
+The app itself opens offline only when built and served over HTTPS (or on localhost), not with `npm run dev`.
+
 ## Workspaces
 
 - `shared`: code used by both client and server

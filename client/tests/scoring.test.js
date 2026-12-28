@@ -89,14 +89,65 @@ describe('the scoring session', () => {
     expect(tries.at(-1).slice(0, 3)).toEqual(tries[0]);
   });
 
-  it('goes back to the server’s log when an entry is refused', async () => {
+  it('is kept on the device with every ball, and carries on from there', async () => {
+    let kept = null;
+    const offline = createScoringSession({ setup, send: async () => { throw failure(0); }, fetchLog: async () => ({ log: [] }), save: (change) => { kept = structuredClone(change); }, firstWaitMs: 5 });
+    offline.start();
+    await ready(offline);
+    offline.add(1, ...open, ball(4));
+    offline.stop();
+    expect(kept).toMatchObject({ unsent: 4 });
+
+    const sent = [];
+    const fetchLog = vi.fn(async () => { throw failure(0); });
+    const reopened = createScoringSession({ setup, saved: kept, send: async (entries) => { sent.push(...entries); }, fetchLog });
+    reopened.start();
+    expect(score(reopened)).toBe(4);
+    await settled(reopened);
+    expect(sent).toEqual(kept.log);
+    expect(fetchLog).not.toHaveBeenCalled();
+  });
+
+  it('sends a long spell offline in batches the server accepts', async () => {
+    const sizes = [];
+    const session = sessionWith(async (entries) => { sizes.push(entries.length); });
+    await ready(session);
+    const extras = Array.from({ length: 120 }, () => makeBall(wide, {}, rules));
+    session.add(1, ...open, ...extras);
+    await settled(session);
+    expect(sizes).toEqual([50, 50, 23]);
+  });
+
+  it('never drops balls the server refuses', async () => {
     const saved = open.map((event, i) => ({ id: `s${i}`, seq: i + 1, innings: 1, event }));
-    const session = sessionWith(async () => { throw failure(409, 'Scored on another device'); }, saved);
+    const session = sessionWith(async () => { throw failure(403, 'Not your match'); }, saved);
     await ready(session);
     session.add(1, ball(6));
-    await vi.waitFor(() => expect(session.getState().error).toBe('Scored on another device'));
-    await ready(session);
-    expect(session.getState()).toMatchObject({ unsaved: 0, log: saved });
+    await vi.waitFor(() => expect(session.getState().problem).toMatchObject({ message: 'Not your match', theirs: null }));
+    expect(session.getState().unsaved).toBe(1);
+    expect(score(session)).toBe(6);
+    expect(session.add(1, ball(1))).toBe(false);
+  });
+
+  it('can replace what another device scored with its own', async () => {
+    const start = open.map((event, i) => ({ id: `s${i}`, seq: i + 1, innings: 1, event }));
+    const server = [...start];
+    const session = createScoringSession({
+      setup, saved: { log: start, unsent: 0 }, fetchLog: async () => ({ log: [...server] }),
+      send: async (entries) => {
+        if (entries[0].seq !== server.length + 1) throw Object.assign(failure(409), { code: 'LOG_CHANGED' });
+        server.push(...entries);
+      },
+    });
+    session.start();
+    await vi.waitFor(() => expect(session.getState().log).toEqual(start));
+    server.push({ id: 'x', seq: 4, innings: 1, event: ball(1) });
+    session.add(1, ball(6));
+    await vi.waitFor(() => expect(session.getState().problem?.theirs).toHaveLength(4));
+    expect(session.keepMine()).toBe(true);
+    await settled(session);
+    expect(server.map(({ seq }) => seq)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(computeMatch(setup, server).innings[0]).toMatchObject({ runs: 6, legalBalls: 1 });
   });
 
   it('refuses what the rules do not allow, without sending it', async () => {

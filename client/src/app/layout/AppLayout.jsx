@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, useMatch } from 'react-router';
 import { FormError } from '../../components/PageState.jsx';
 import { useAuth } from '../../features/auth/AuthContext.jsx';
+import { UnsentNotice } from '../../features/scoring/UnsentNotice.jsx';
 import { BottomNav } from './BottomNav.jsx';
 import { Sidebar } from './Sidebar.jsx';
 
@@ -28,6 +29,7 @@ export function AppLayout() {
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <FormError>{error}</FormError>
+        {!scoring && <UnsentNotice />}
         <main className="min-h-0 flex-1">
           <Outlet />
         </main>

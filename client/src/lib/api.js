@@ -10,6 +10,11 @@ export class ApiError extends Error {
   }
 }
 
+// No connection, a server in trouble, or a session to renew: worth trying again. Anything else is a refusal.
+export const isTemporary = ({ status }) => !(status >= 400 && status < 500) || [401, 408, 429].includes(status);
+
+const TIMEOUT_MS = 20_000;
+
 // Kept in memory only, so other scripts cannot read it from storage.
 let accessToken = null;
 let refreshing = null;
@@ -29,6 +34,8 @@ async function send(method, path, body) {
         ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       },
       body: body && JSON.stringify(body),
+      // On a weak signal a request can hang for minutes.
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
     throw new ApiError({ message: 'Can’t reach the server. Check your connection and try again.' });

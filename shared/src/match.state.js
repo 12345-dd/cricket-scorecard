@@ -1,4 +1,5 @@
 // Works out a whole match from its log: [{ id, seq, innings, event }], in order.
+import { REVISION } from './events.js';
 import { TOSS_DECISION, MATCH_STATUS } from './fixtures.js';
 import { computeInningsFromLog, resolveLog } from './event.log.js';
 import { chaseSetup, computeMatchResult } from './match.result.js';
@@ -60,4 +61,34 @@ export function extendMatch(match, log, added) {
     }
   }
   return state ?? computeMatch(match, entries);
+}
+
+const VOID_AT_ONCE = 20;
+
+// What to add to one log so the match becomes the one in another log: [{ innings, event }].
+// Used when two devices scored apart and one of them is right. Nothing in the log is removed.
+export function takeOver(theirs, mine) {
+  const activeIn = (log, number) => resolveLog(log.filter((entry) => entry.innings === number));
+  let firstDiffers = false;
+  const plans = [1, 2].map((innings) => {
+    const [wrong, right] = [activeIn(theirs, innings), activeIn(mine, innings)];
+    let same = 0;
+    while (same < wrong.length && wrong[same].id === right[same]?.id) same += 1;
+    // The second innings can only stay if the first is untouched.
+    if (firstDiffers) same = 0;
+    firstDiffers = same < Math.max(wrong.length, right.length);
+    return { innings, extra: wrong.slice(same), missing: right.slice(same) };
+  });
+
+  // Taken off from the end, so the match is legal after every entry.
+  const voids = [...plans].reverse().flatMap(({ innings, extra }) => {
+    const entries = [];
+    for (let end = extra.length; end > 0; end -= VOID_AT_ONCE) {
+      const targetIds = extra.slice(Math.max(0, end - VOID_AT_ONCE), end).map(({ id }) => id);
+      entries.push({ innings, event: { type: REVISION.EVENTS_VOIDED, targetIds } });
+    }
+    return entries;
+  });
+  const additions = plans.flatMap(({ innings, missing }) => missing.map(({ id, ...event }) => ({ innings, event })));
+  return [...voids, ...additions];
 }

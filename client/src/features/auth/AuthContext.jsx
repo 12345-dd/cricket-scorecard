@@ -5,17 +5,36 @@ const AuthContext = createContext(null);
 
 export const useAuth = () => use(AuthContext);
 
+// Who was signed in here last, so matches can be scored without a connection.
+// It gives no access to the server: that still needs the session.
+const REMEMBERED_KEY = 'signed-in-user';
+const SLOW_MS = 4000;
+
+function remembered() {
+  try {
+    return JSON.parse(localStorage.getItem(REMEMBERED_KEY));
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
   // status: 'loading' | 'ready' | 'unreachable'
   const [state, setState] = useState({ status: 'loading', user: null });
 
   const resume = useCallback(async () => {
     setState({ status: 'loading', user: null });
+    const lastUser = remembered();
+    const goAhead = () => setState((now) => (now.status === 'loading' ? { status: 'ready', user: lastUser } : now));
+    const slow = lastUser && setTimeout(goAhead, SLOW_MS);
     try {
       setState({ status: 'ready', user: await api.resumeSession() });
     } catch {
       // The session may still be valid, so do not treat this as signed out.
-      setState({ status: 'unreachable', user: null });
+      if (lastUser) goAhead();
+      else setState({ status: 'unreachable', user: null });
+    } finally {
+      clearTimeout(slow);
     }
   }, []);
 
@@ -24,12 +43,19 @@ export function AuthProvider({ children }) {
     resume();
   }, [resume]);
 
+  const { status, user } = state;
+  useEffect(() => {
+    if (status !== 'ready') return;
+    if (user) localStorage.setItem(REMEMBERED_KEY, JSON.stringify(user));
+    else localStorage.removeItem(REMEMBERED_KEY);
+  }, [status, user]);
+
   const logInWithGoogle = useCallback(async (credential) => {
     setState({ status: 'ready', user: await api.logInWithGoogle(credential) });
   }, []);
 
   const value = useMemo(() => {
-    const setUser = (user) => setState({ status: 'ready', user });
+    const setUser = (signedIn) => setState({ status: 'ready', user: signedIn });
     return {
       ...state,
       resume,
