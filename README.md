@@ -53,7 +53,7 @@ To have matches count in a player's own career, a captain or organizer opens the
 
 The score can be shown over a live video. On the match, press Share, then "Show it on a live stream", and add the link to OBS as a Browser source, 1920 by 1080. Only the scorer and the organizer can make the link, and "Make a new link" turns the old one off.
 
-Fours, sixes, wickets and fifties play an animation. An undo stops it. Add `&preview` to the link to try them.
+Fours, sixes, wickets and fifties play an animation. An undo stops it.
 
 ## Workspaces
 

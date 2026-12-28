@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { MATCH_STATUS } from '@cricket/shared';
-import { Button } from '../../components/Button.jsx';
 import { Stadium } from '../../components/Stadium.jsx';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useLiveMatch } from '../live/useLiveMatch.js';
@@ -24,29 +23,14 @@ function useWindowScale() {
   return width / DESIGN_WIDTH;
 }
 
-const SAMPLES = [
-  { type: 'four', label: 'Four', title: 'Four', detail: '24 off 13 balls' },
-  { type: 'six', label: 'Six', title: 'Six', detail: '30 off 14 balls' },
-  { type: 'wicket', label: 'Wicket', title: 'Out', detail: '30 (15), b Bowler' },
-  { type: 'milestone', label: 'Fifty', title: 'Fifty', detail: '52 off 27 balls' },
-];
-
-// Stands in for the video, with buttons to try each animation. Never shown in OBS.
-function Preview({ match, onPlay }) {
-  const name = match.sides.home[0]?.name ?? 'Batter';
+// Stands in for the video. Never shown in OBS.
+function Preview() {
   return (
     <div className="inside on-primary absolute inset-0 isolate bg-panel text-white">
       <Stadium className="size-full opacity-70" />
-      <div className="flex flex-col items-center gap-3 px-4 pt-6 text-center sm:pt-10">
+      <div className="px-4 pt-6 text-center sm:pt-10">
         <h1 className="font-display text-2xl font-black sm:text-4xl">Overlay preview</h1>
-        <p className="max-w-lg text-zinc-200">In OBS you see your video here. Try the animations:</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {SAMPLES.map(({ label, ...sample }) => (
-            <Button key={label} variant="accent" onClick={() => onPlay({ ...sample, key: `try-${Date.now()}`, side: 'home', name })}>
-              {label}
-            </Button>
-          ))}
-        </div>
+        <p className="mt-2 text-zinc-200">In OBS you see your video here.</p>
       </div>
     </div>
   );
@@ -70,7 +54,7 @@ export function OverlayPage() {
   // Between the toss and the first batters there is no score to show.
   const parts = useMemo(() => (match?.toss && match.score.length > 0 && match.status !== MATCH_STATUS.TOSS ? buildScorecard(match, log) : null), [match, log]);
   const innings = parts?.at(-1).findLast(({ started }) => started) ?? null;
-  const { moment, play } = useMoments(match, parts);
+  const moment = useMoments(match, parts);
 
   // A problem is only explained while setting up, never in the middle of a stream.
   const hasShown = useRef(false);
@@ -86,7 +70,7 @@ export function OverlayPage() {
   const chapter = match.result ? 'result' : innings ? `${innings.side}-${innings.superOver}-${innings.batters.length > 0}` : 'before';
   return (
     <main className="relative h-dvh overflow-hidden">
-      {isPreview && <Preview match={match} onPlay={play} />}
+      {isPreview && <Preview />}
       <div className="absolute bottom-0 left-0 origin-bottom-left text-white" style={{ width: DESIGN_WIDTH, transform: `scale(${scale})` }}>
         <div className="absolute inset-x-[90px] bottom-[54px]">
           <Strap key={chapter} match={match} innings={innings} />

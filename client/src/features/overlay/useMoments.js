@@ -4,7 +4,7 @@ import { momentsBetween } from './moments.js';
 // Matches the length of the animations in overlay.css.
 export const MOMENT_MS = 4000;
 
-// The moment to show now, or null. They follow one another. play(moment) shows one by hand.
+// The moment to show now, or null. They follow one another.
 export function useMoments(match, parts) {
   const [queue, setQueue] = useState([]);
   const last = useRef(null);
@@ -27,5 +27,5 @@ export function useMoments(match, parts) {
     return () => clearTimeout(timer);
   }, [current]);
 
-  return { moment: current, play: (moment) => setQueue([moment]) };
+  return current;
 }
