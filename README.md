@@ -55,6 +55,10 @@ The score can be shown over a live video. On the match, press Share, then "Show 
 
 Fours, sixes, wickets, fifties and wins play an animation. A catch, an lbw and broken stumps each have their own. An undo stops it.
 
+## Front page
+
+Visitors without an account land on a match they can score, next to what spectators would see. It runs on their device and sends nothing to the server. The match is set up in `client/src/features/demo/demo.js`.
+
 ## Workspaces
 
 - `shared`: code used by both client and server

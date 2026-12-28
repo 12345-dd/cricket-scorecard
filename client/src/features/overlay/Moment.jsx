@@ -33,13 +33,15 @@ const LOOKS = {
   wicket: 'bg-linear-to-r from-red-800 via-red-600 to-red-800 text-white',
 };
 
+// The gloves, umpire and bat rise from behind the banner. Balls and stumps fly over it.
+export const isInFront = ({ type, how }) => type === 'four' || (type === 'wicket' && !RISING.has(how));
+
 // A big moment, which sweeps across the score for a few seconds.
 // The word is in the heading font. That font is never used for digits.
 export function Moment({ moment, match }) {
   const { type, title, side, name, countTo, detail } = moment;
   const isWord = !/\d/.test(title);
-  // The gloves, umpire and bat rise from behind the banner. Balls and stumps fly over it.
-  const inFront = type === 'four' || (type === 'wicket' && !RISING.has(moment.how));
+  const inFront = isInFront(moment);
   return (
     <div role="status" className="absolute inset-x-0 bottom-0 h-[1080px]">
       {!inFront && <Scene moment={moment} match={match} />}

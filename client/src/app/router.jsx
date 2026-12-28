@@ -1,6 +1,6 @@
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter } from 'react-router';
 import { AccountPage } from '../features/account/AccountPage.jsx';
-import { RequireUser, RequireVisitor, SessionLoaded } from '../features/auth/guards.jsx';
+import { RequireUser, RequireVisitor, SessionLoaded, VisitorsHome } from '../features/auth/guards.jsx';
 import { LoginPage } from '../features/auth/LoginPage.jsx';
 import { SignupPage } from '../features/auth/SignupPage.jsx';
 import { DashboardPage } from '../features/dashboard/DashboardPage.jsx';
@@ -19,7 +19,10 @@ import { AppLayout } from './layout/AppLayout.jsx';
 import { NotFoundPage } from './NotFoundPage.jsx';
 
 export const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/dashboard" replace /> },
+  {
+    element: <VisitorsHome />,
+    children: [{ path: '/', lazy: async () => ({ Component: (await import('../features/demo/LandingPage.jsx')).LandingPage }), HydrateFallback: () => null }],
+  },
   { path: '/status', element: <StatusPage /> },
   // Loaded only when opened, as it brings the charts with it.
   { path: '/live/:matchId', lazy: async () => ({ Component: (await import('../features/live/LivePage.jsx')).LivePage }), HydrateFallback: () => null },
