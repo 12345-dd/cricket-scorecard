@@ -1,3 +1,4 @@
+import { APP_NAME } from '@cricket/shared';
 import { Link } from 'react-router';
 import { Logo } from './Logo.jsx';
 
@@ -7,7 +8,7 @@ export function PublicPage({ nav, actions, isWide = false, children }) {
   return (
     <div className="inside flex h-dvh flex-col">
       <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-zinc-200/80 bg-white px-4 sm:px-6 short:h-12">
-        <Link to="/" aria-label="Cricket Scorecard home" className="rounded-lg">
+        <Link to="/" aria-label={`${APP_NAME} home`} className="rounded-lg">
           <span className={isWide ? 'max-sm:hidden' : undefined}>
             <Logo />
           </span>

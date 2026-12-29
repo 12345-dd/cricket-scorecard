@@ -1,3 +1,5 @@
+import { APP_NAME } from '@cricket/shared';
+
 // Stumps and bails.
 export function Logo({ showName = true, onPrimary = false }) {
   return (
@@ -9,7 +11,7 @@ export function Logo({ showName = true, onPrimary = false }) {
       </svg>
       {showName && (
         <span className={`text-[17px] font-extrabold tracking-tight whitespace-nowrap ${onPrimary ? 'text-white' : 'text-ink-950'}`}>
-          Cricket Scorecard
+          {APP_NAME}
         </span>
       )}
     </span>

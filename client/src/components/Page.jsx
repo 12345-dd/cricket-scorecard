@@ -1,3 +1,4 @@
+import { APP_NAME } from '@cricket/shared';
 import { ArrowLeft, CalendarDays } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -23,7 +24,7 @@ export function Page({ title, hasHero = false, back, status, children }) {
               <ArrowLeft size={20} aria-hidden="true" />
             </Link>
           ) : (
-            <Link to="/dashboard" aria-label="Cricket Scorecard home" className="rounded-lg lg:hidden">
+            <Link to="/dashboard" aria-label={`${APP_NAME} home`} className="rounded-lg lg:hidden">
               <Logo showName={false} />
             </Link>
           )}

@@ -12,7 +12,7 @@ Requires Node 22.12+ and MongoDB on port 27017.
 - App: http://localhost:5180
 - API and database status: http://localhost:5180/status
 
-To change the port or database, copy `server/.env.example` to `server/.env`.
+Settings live in `server/.env` (database, login token, Google, emails) and `client/.env` (ports). To make them, copy the `.env.example` file next to each. Git ignores both `.env` files, so keep passwords and keys only in `server/.env`.
 
 ## Google sign-in
 
@@ -58,6 +58,38 @@ Fours, sixes, wickets, fifties and wins play an animation. A catch, an lbw and b
 ## Front page
 
 Visitors without an account land on a match they can score, next to what spectators would see. It runs on their device and sends nothing to the server. The match is set up in `client/src/features/demo/demo.js`.
+
+## App name and colours
+
+The name is in `shared/src/app.js` and the colours are in `client/theme.js`. Change them there and they change everywhere.
+
+## Forgot password
+
+People get an email with a link that works once, for one hour. Using it logs them out everywhere else.
+
+While developing, the email is printed in the terminal. To send real ones, set `SMTP_URL` and `MAIL_FROM` (see `server/.env.example`). In production, "Forgot password?" is hidden until both are set. Some hosts block sending mail on their free plans, so check that first.
+
+## Going online
+
+One Node server runs the app, the API and the live scores. Any host that runs Node 22.12 or newer and allows WebSockets will do. Run a single copy of it: live scores and request limits are kept in its memory.
+
+1. Create a MongoDB database online, for example on MongoDB Atlas, and copy its address.
+2. On the host, set the build command to `npm ci && npm run build`, the start command to `npm start`, and the health check to `/api/health`.
+3. Set these variables on the host, never in the code:
+
+   | Variable | Value |
+   | --- | --- |
+   | `NODE_ENV` | `production` |
+   | `MONGODB_URI` | the database address |
+   | `JWT_SECRET` | a long random text. Make a new one with the command in `server/.env.example` |
+   | `APP_URL` | the address people open, such as `https://example.com` |
+   | `SMTP_URL`, `MAIL_FROM` | optional, for the password emails |
+   | `GOOGLE_CLIENT_ID` | optional, for Google sign-in. Add the live address in the Google console too |
+
+4. Use HTTPS. Logging in and scoring offline do not work without it.
+5. Turn on backups for the database.
+
+The app expects one proxy in front of it, as nearly every host has. If yours differs, set `TRUST_PROXY` to the right number, or visitors share one request limit.
 
 ## Workspaces
 

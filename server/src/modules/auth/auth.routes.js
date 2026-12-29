@@ -1,22 +1,17 @@
 import { Router } from 'express';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
-import { googleLoginSchema, loginSchema, signupSchema } from '@cricket/shared';
+import { forgotPasswordSchema, googleLoginSchema, loginSchema, resetPasswordSchema, signupSchema } from '@cricket/shared';
+import { addressOf, limiter } from '../../middleware/security.js';
 import { validateBody } from '../../middleware/validate-body.js';
 import { AppError } from '../../utils/app-error.js';
 import {
   endAllSessions, endSession, logIn, logInWithGoogle, resumeSession, SESSION_MS, signUp,
 } from './auth.service.js';
+import { resetPassword, sendPasswordReset } from './password-reset.service.js';
 
 const COOKIE = 'session';
 
-const limiter = (options) =>
-  rateLimit({
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    handler: (req, res, next) =>
-      next(new AppError(429, 'TOO_MANY_ATTEMPTS', 'Too many attempts. Wait a few minutes and try again')),
-    ...options,
-  });
+const QUARTER_HOUR = 15 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 
 export function createAuthRouter({
   tokens,
@@ -24,6 +19,8 @@ export function createAuthRouter({
   secureCookies,
   googleClientId,
   verifyGoogleToken,
+  appUrl,
+  sendMail,
 }) {
   const router = Router();
   const cookieOptions = {
@@ -35,12 +32,16 @@ export function createAuthRouter({
 
   // Counted per email as well as address, so one person cannot lock out a whole ground's Wi-Fi.
   const loginLimit = limiter({
-    windowMs: 15 * 60 * 1000,
+    windowMs: QUARTER_HOUR,
     limit: 10,
     skipSuccessfulRequests: true,
-    keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${req.body.email}`,
+    keyGenerator: (req) => `${addressOf(req)}|${req.body.email}`,
   });
-  const signupLimit = limiter({ windowMs: 60 * 60 * 1000, limit: 30 });
+  // Trying one password on many accounts.
+  const guessLimit = limiter({ windowMs: QUARTER_HOUR, limit: 100, skipSuccessfulRequests: true });
+  const signupLimit = limiter({ windowMs: HOUR, limit: 30 });
+  const forgotLimit = limiter({ windowMs: HOUR, limit: 30 });
+  const resetLimit = limiter({ windowMs: HOUR, limit: 30 });
 
   const setCookie = (res, sessionToken) =>
     res.cookie(COOKIE, sessionToken, { ...cookieOptions, maxAge: SESSION_MS });
@@ -60,13 +61,25 @@ export function createAuthRouter({
     await sendSession(res, 201, user, sessionToken);
   });
 
-  router.post('/login', validateBody(loginSchema), loginLimit, async (req, res) => {
+  router.post('/login', validateBody(loginSchema), guessLimit, loginLimit, async (req, res) => {
     const { user, sessionToken } = await logIn(req.body);
     await sendSession(res, 200, user, sessionToken);
   });
 
   router.get('/config', (req, res) => {
-    res.json({ googleClientId: googleClientId ?? null });
+    res.json({ googleClientId: googleClientId ?? null, canResetPassword: Boolean(sendMail) });
+  });
+
+  // Always the same answer, sent before the email, so it does not reveal who has an account.
+  router.post('/forgot-password', forgotLimit, validateBody(forgotPasswordSchema), (req, res) => {
+    if (!sendMail) throw new AppError(503, 'NO_EMAIL', 'Emails are not set up yet, so passwords cannot be reset');
+    sendPasswordReset({ email: req.body.email, appUrl, sendMail }).catch((error) => console.error(`Password email failed: ${error.message}`));
+    res.status(204).end();
+  });
+
+  router.post('/reset-password', resetLimit, validateBody(resetPasswordSchema), async (req, res) => {
+    const { user, sessionToken } = await resetPassword(req.body);
+    await sendSession(res, 200, user, sessionToken);
   });
 
   router.post('/google', validateBody(googleLoginSchema), async (req, res) => {

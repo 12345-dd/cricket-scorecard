@@ -10,7 +10,7 @@ export const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const publicUser = ({ id, name, email }) => ({ id, name, email });
 const sessionExpiry = () => new Date(Date.now() + SESSION_MS);
 
-async function startSession(user) {
+export async function startSession(user) {
   const sessionToken = createSessionToken();
   await Session.create({
     userId: user.id,

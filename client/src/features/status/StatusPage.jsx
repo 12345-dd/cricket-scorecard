@@ -1,3 +1,4 @@
+import { APP_NAME } from '@cricket/shared';
 import { PlateText } from '../../components/PlateText.jsx';
 import { useHealth } from './useHealth.js';
 
@@ -44,7 +45,7 @@ export function StatusPage() {
     <main className="inside h-dvh overflow-y-auto bg-panel text-white">
       <div className="mx-auto flex min-h-full max-w-4xl flex-col justify-center px-5">
       <h1 className="font-display text-4xl leading-tight font-black tracking-tight sm:text-7xl">
-        Cricket Scorecard
+        {APP_NAME}
       </h1>
       <p role="status" className="mt-4 mb-8 max-w-prose text-lg">
         {message}

@@ -14,15 +14,18 @@ function FieldNote({ id, error, hint }) {
   );
 }
 
-// icon: shown inside on the left. endSlot: shown inside on the right.
-export function TextField({ label, error, hint, icon: Icon, endSlot, ...input }) {
+// icon: shown inside on the left. endSlot: shown inside on the right. labelEnd: shown above on the right.
+export function TextField({ label, labelEnd, error, hint, icon: Icon, endSlot, ...input }) {
   const id = useId();
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-zinc-700">
-        {label}
-      </label>
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <label htmlFor={id} className="text-sm font-semibold text-zinc-700">
+          {label}
+        </label>
+        {labelEnd}
+      </div>
       <div className="relative">
         {Icon && (
           <Icon

@@ -7,19 +7,22 @@ const email = z
   .max(254, 'Email is too long')
   .pipe(z.email('Enter a valid email address'));
 
+const newPassword = z.string().min(8, 'Use at least 8 characters').max(128, 'Use 128 characters or fewer');
+
 export const signupSchema = z.strictObject({
   name: z.string().trim().min(2, 'Enter your name').max(60, 'Use 60 characters or fewer'),
   email,
-  password: z
-    .string()
-    .min(8, 'Use at least 8 characters')
-    .max(128, 'Use 128 characters or fewer'),
+  password: newPassword,
 });
 
 export const loginSchema = z.strictObject({
   email,
   password: z.string().min(1, 'Enter your password').max(128, 'Use 128 characters or fewer'),
 });
+
+export const forgotPasswordSchema = z.strictObject({ email });
+export const newPasswordSchema = z.strictObject({ password: newPassword });
+export const resetPasswordSchema = newPasswordSchema.extend({ token: z.string().min(1).max(100) });
 
 export const googleLoginSchema = z.strictObject({ credential: z.string().min(1).max(5000) });
 

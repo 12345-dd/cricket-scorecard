@@ -85,8 +85,8 @@ describe('continue with Google', () => {
 
   it('is off until a client ID is set', async () => {
     const off = createApp({ env: parseEnv({ GOOGLE_CLIENT_ID: '' }), getDatabaseState: () => 'connected' });
-    expect((await request(off).get('/api/auth/config')).body).toEqual({ googleClientId: null });
-    expect((await request(app).get('/api/auth/config')).body).toEqual({ googleClientId: CLIENT_ID });
+    expect((await request(off).get('/api/auth/config')).body).toMatchObject({ googleClientId: null });
+    expect((await request(app).get('/api/auth/config')).body).toMatchObject({ googleClientId: CLIENT_ID });
     expect((await post('/google', { credential: await credential(newProfile()) }, off)).status).toBe(401);
   });
 });

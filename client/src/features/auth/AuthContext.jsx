@@ -61,6 +61,7 @@ export function AuthProvider({ children }) {
       resume,
       signUp: async (details) => setUser(await api.signUp(details)),
       logIn: async (details) => setUser(await api.logIn(details)),
+      resetPassword: async (details) => setUser(await api.resetPassword(details)),
       logInWithGoogle,
       logOut: async (options) => {
         await api.logOut(options);

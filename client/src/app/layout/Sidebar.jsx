@@ -1,3 +1,4 @@
+import { APP_NAME } from '@cricket/shared';
 import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { Logo } from '../../components/Logo.jsx';
@@ -33,7 +34,7 @@ export function Sidebar({ collapsed, onToggle, onLogOut }) {
       className={`hidden shrink-0 flex-col border-r border-zinc-200/80 bg-white motion-safe:transition-[width] motion-safe:duration-300 lg:flex ${collapsed ? 'w-20' : 'w-66'}`}
     >
       <div className={`flex h-16 shrink-0 items-center border-b border-zinc-100 ${collapsed ? 'justify-center' : 'px-4'}`}>
-        <Link to="/dashboard" aria-label="Cricket Scorecard home" className="rounded-lg">
+        <Link to="/dashboard" aria-label={`${APP_NAME} home`} className="rounded-lg">
           <Logo showName={!collapsed} />
         </Link>
       </div>
