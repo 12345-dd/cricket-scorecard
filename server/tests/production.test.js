@@ -67,16 +67,14 @@ describe('protection', () => {
 
 describe('settings', () => {
   const SMTP = { SMTP_URL: 'smtps://a:b@mail.example', MAIL_FROM: 'Cricket <a@mail.example>' };
-  it('needs a sender, and a safe address for links', () => {
-    expect(() => parseEnv({ ...PRODUCTION, SMTP_URL: SMTP.SMTP_URL, APP_URL: 'https://x.example' })).toThrow(/MAIL_FROM/);
-    expect(() => parseEnv({ ...PRODUCTION, ...SMTP })).toThrow(/APP_URL/);
-    expect(() => parseEnv({ ...PRODUCTION, ...SMTP, APP_URL: 'http://x.example' })).toThrow(/https/);
-    expect(parseEnv({ ...PRODUCTION, ...SMTP, APP_URL: 'https://x.example/' })).toMatchObject({ APP_URL: 'https://x.example', TRUST_PROXY: 1 });
+  it('needs a sender for emails', () => {
+    expect(() => parseEnv({ ...PRODUCTION, SMTP_URL: SMTP.SMTP_URL })).toThrow(/MAIL_FROM/);
+    expect(parseEnv({ ...PRODUCTION, ...SMTP })).toMatchObject({ ...SMTP, TRUST_PROXY: 1 });
   });
 
   it('turns emails off in production until they are set up', () => {
     expect(createMailer(parseEnv(PRODUCTION))).toBeNull();
     expect(createMailer(parseEnv({}))).toBeTypeOf('function');
-    expect(createMailer(parseEnv({ ...PRODUCTION, ...SMTP, APP_URL: 'https://x.example' }))).toBeTypeOf('function');
+    expect(createMailer(parseEnv({ ...PRODUCTION, ...SMTP }))).toBeTypeOf('function');
   });
 });

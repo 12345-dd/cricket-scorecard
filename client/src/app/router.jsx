@@ -3,7 +3,6 @@ import { AccountPage } from '../features/account/AccountPage.jsx';
 import { RequireUser, RequireVisitor, SessionLoaded, VisitorsHome } from '../features/auth/guards.jsx';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage.jsx';
 import { LoginPage } from '../features/auth/LoginPage.jsx';
-import { ResetPasswordPage } from '../features/auth/ResetPasswordPage.jsx';
 import { SignupPage } from '../features/auth/SignupPage.jsx';
 import { DashboardPage } from '../features/dashboard/DashboardPage.jsx';
 import { CareerPage } from '../features/stats/CareerPage.jsx';
@@ -33,7 +32,6 @@ export const router = createBrowserRouter([
   {
     element: <SessionLoaded />,
     children: [
-      { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/join/:token', element: <JoinPage /> },
       { path: '/player/:token', element: <PlayerInvitePage /> },
       { path: '/score/:token', element: <ScorerInvitePage /> },

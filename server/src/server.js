@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase, getDatabaseState } from './config/database.js';
 import { loadEnv } from './config/env.js';
 import { createMailer } from './config/mailer.js';
+import { loadGoogleKeys } from './modules/auth/google.js';
 import { createTokens } from './modules/auth/tokens.js';
 import { createLive } from './modules/scoring/live.js';
 
@@ -30,6 +31,7 @@ server.listen(env.PORT, () => console.log(`Listening on port ${env.PORT} (${env.
 
 // Listen first so /api/health can report a database outage.
 connectDatabase(env.MONGODB_URI, { signal: shutdown.signal });
+if (env.GOOGLE_CLIENT_ID) loadGoogleKeys().catch(() => console.error('Could not reach Google. Trying again when someone signs in with it.'));
 
 for (const event of ['SIGINT', 'SIGTERM']) {
   process.once(event, () => {

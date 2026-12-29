@@ -1,6 +1,6 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
 import { User } from '../src/modules/auth/user.model.js';
@@ -34,6 +34,19 @@ const post = (path, body, target = app) => request(target).post(`/api/auth${path
 const continueWithGoogle = async (claims, options) => post('/google', { credential: await credential(claims, options) });
 
 describe('continue with Google', () => {
+  it('tries again when Google cannot be reached, then says so', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const token = await credential(newProfile());
+    const appWith = (googleKeys) => createApp({ env: parseEnv({ GOOGLE_CLIENT_ID: CLIENT_ID }), getDatabaseState: () => 'connected', googleKeys });
+    const down = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } });
+    const flaky = vi.fn(async () => google.publicKey).mockRejectedValueOnce(down).mockRejectedValueOnce(down);
+    expect((await post('/google', { credential: token }, appWith(flaky))).status).toBe(200);
+    const dead = vi.fn().mockRejectedValue(down);
+    const res = await post('/google', { credential: token }, appWith(dead));
+    expect([res.status, res.body.error.code, dead.mock.calls.length]).toEqual([503, 'GOOGLE_UNREACHABLE', 3]);
+    log.mockRestore();
+  });
+
   it('creates an account the first time and reuses it after that', async () => {
     const profile = newProfile();
     const first = await continueWithGoogle(profile);

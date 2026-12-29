@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import { forgotPasswordSchema, googleLoginSchema, loginSchema, resetPasswordSchema, signupSchema } from '@cricket/shared';
+import { forgotPasswordSchema, googleLoginSchema, loginSchema, resetCodeSchema, resetPasswordSchema, signupSchema } from '@cricket/shared';
 import { addressOf, limiter } from '../../middleware/security.js';
 import { validateBody } from '../../middleware/validate-body.js';
 import { AppError } from '../../utils/app-error.js';
 import {
   endAllSessions, endSession, logIn, logInWithGoogle, resumeSession, SESSION_MS, signUp,
 } from './auth.service.js';
-import { resetPassword, sendPasswordReset } from './password-reset.service.js';
+import { checkResetCode, resetPassword, sendResetCode } from './password-reset.service.js';
 
 const COOKIE = 'session';
 
@@ -19,7 +19,6 @@ export function createAuthRouter({
   secureCookies,
   googleClientId,
   verifyGoogleToken,
-  appUrl,
   sendMail,
 }) {
   const router = Router();
@@ -41,7 +40,8 @@ export function createAuthRouter({
   const guessLimit = limiter({ windowMs: QUARTER_HOUR, limit: 100, skipSuccessfulRequests: true });
   const signupLimit = limiter({ windowMs: HOUR, limit: 30 });
   const forgotLimit = limiter({ windowMs: HOUR, limit: 30 });
-  const resetLimit = limiter({ windowMs: HOUR, limit: 30 });
+  // Guessing codes.
+  const codeLimit = limiter({ windowMs: HOUR, limit: 30, skipSuccessfulRequests: true });
 
   const setCookie = (res, sessionToken) =>
     res.cookie(COOKIE, sessionToken, { ...cookieOptions, maxAge: SESSION_MS });
@@ -73,11 +73,16 @@ export function createAuthRouter({
   // Always the same answer, sent before the email, so it does not reveal who has an account.
   router.post('/forgot-password', forgotLimit, validateBody(forgotPasswordSchema), (req, res) => {
     if (!sendMail) throw new AppError(503, 'NO_EMAIL', 'Emails are not set up yet, so passwords cannot be reset');
-    sendPasswordReset({ email: req.body.email, appUrl, sendMail }).catch((error) => console.error(`Password email failed: ${error.message}`));
+    sendResetCode({ email: req.body.email, sendMail }).catch((error) => console.error(`Password email failed: ${error.message}`));
     res.status(204).end();
   });
 
-  router.post('/reset-password', resetLimit, validateBody(resetPasswordSchema), async (req, res) => {
+  router.post('/check-reset-code', codeLimit, validateBody(resetCodeSchema), async (req, res) => {
+    await checkResetCode(req.body);
+    res.status(204).end();
+  });
+
+  router.post('/reset-password', codeLimit, validateBody(resetPasswordSchema), async (req, res) => {
     const { user, sessionToken } = await resetPassword(req.body);
     await sendSession(res, 200, user, sessionToken);
   });

@@ -65,7 +65,7 @@ The name is in `shared/src/app.js` and the colours are in `client/theme.js`. Cha
 
 ## Forgot password
 
-People get an email with a link that works once, for one hour. Using it logs them out everywhere else.
+People get an email with a 6-digit code, enter it, then choose a new password. The code works once, for 10 minutes, and stops after 5 wrong tries. An account can get one code a minute and 10 a day. A new password logs them out everywhere else.
 
 While developing, the email is printed in the terminal. To send real ones, set `SMTP_URL` and `MAIL_FROM` (see `server/.env.example`). In production, "Forgot password?" is hidden until both are set. Some hosts block sending mail on their free plans, so check that first.
 
@@ -82,7 +82,6 @@ One Node server runs the app, the API and the live scores. Any host that runs No
    | `NODE_ENV` | `production` |
    | `MONGODB_URI` | the database address |
    | `JWT_SECRET` | a long random text. Make a new one with the command in `server/.env.example` |
-   | `APP_URL` | the address people open, such as `https://example.com` |
    | `SMTP_URL`, `MAIL_FROM` | optional, for the password emails |
    | `GOOGLE_CLIENT_ID` | optional, for Google sign-in. Add the live address in the Google console too |
 

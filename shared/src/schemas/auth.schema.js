@@ -20,9 +20,15 @@ export const loginSchema = z.strictObject({
   password: z.string().min(1, 'Enter your password').max(128, 'Use 128 characters or fewer'),
 });
 
+// Resetting a password: an emailed code first, then the new password.
+export const RESET_CODE = { length: 6, minutes: 10, resendSeconds: 60 };
 export const forgotPasswordSchema = z.strictObject({ email });
 export const newPasswordSchema = z.strictObject({ password: newPassword });
-export const resetPasswordSchema = newPasswordSchema.extend({ token: z.string().min(1).max(100) });
+export const resetCodeSchema = z.strictObject({
+  email,
+  code: z.string().trim().regex(new RegExp(`^\\d{${RESET_CODE.length}}$`), `Enter the ${RESET_CODE.length} digits from the email`),
+});
+export const resetPasswordSchema = resetCodeSchema.extend({ password: newPassword });
 
 export const googleLoginSchema = z.strictObject({ credential: z.string().min(1).max(5000) });
 

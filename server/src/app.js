@@ -45,7 +45,6 @@ export function createApp({ env, getDatabaseState, googleKeys, publish = () => {
       secureCookies: env.NODE_ENV === 'production',
       googleClientId: env.GOOGLE_CLIENT_ID,
       verifyGoogleToken: createGoogleVerifier(env.GOOGLE_CLIENT_ID, googleKeys),
-      appUrl: env.APP_URL,
       sendMail,
     }),
   );
