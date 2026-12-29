@@ -1,8 +1,9 @@
 import { randomInt } from 'node:crypto';
-import { APP_NAME, RESET_CODE } from '@cricket/shared';
+import { RESET_CODE } from '@cricket/shared';
 import { AppError } from '../../utils/app-error.js';
 import { isDuplicate } from '../../utils/is-duplicate.js';
 import { startSession } from './auth.service.js';
+import { codeEmail } from './code-email.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { PasswordCode } from './password-reset.model.js';
 import { Session } from './session.model.js';
@@ -15,22 +16,6 @@ const MAX_SENDS = 10;
 
 // Checked when there is no code, so the time taken does not reveal who has an account.
 const noCodeHash = hashPassword('no code');
-
-const codeEmail = (code) => ({
-  subject: `${code} is your ${APP_NAME} code`,
-  text: [
-    `Your code to choose a new ${APP_NAME} password:`,
-    code,
-    `It works for ${RESET_CODE.minutes} minutes. Never share it with anyone.`,
-    'If you did not ask for this, ignore this email. Your password stays the same.',
-  ].join('\n\n'),
-  html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;max-width:440px">
-<p>Your code to choose a new ${APP_NAME} password:</p>
-<p style="font-size:36px;font-weight:bold;letter-spacing:8px;margin:20px 0">${code}</p>
-<p>It works for ${RESET_CODE.minutes} minutes. Never share it with anyone.</p>
-<p>If you did not ask for this, ignore this email. Your password stays the same.</p>
-</div>`,
-});
 
 // Emails a code, if there is such an account. The caller must not say whether there was.
 export async function sendResetCode({ email, sendMail }) {

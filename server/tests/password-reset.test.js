@@ -44,7 +44,9 @@ it('emails a code that sets a new password, once, and signs everyone else out', 
   const mail = sendMail.mock.lastCall[0];
   expect(mail.to).toBe(person.email);
   expect(mail.subject).toContain(code);
-  expect(mail.html).toContain(code);
+  expect([...mail.html.matchAll(/>(\d)<\/td>/g)].map(([, digit]) => digit).join('')).toBe(code);
+  // Names are written by whoever signed up, which may not be the owner of the email.
+  expect(mail.html + mail.text).not.toContain(person.name);
   expect(Object.values((await PasswordCode.findOne().lean()))).not.toContain(code);
 
   expect((await check(code)).status).toBe(204);

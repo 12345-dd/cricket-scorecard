@@ -67,7 +67,7 @@ The name is in `shared/src/app.js` and the colours are in `client/theme.js`. Cha
 
 People get an email with a 6-digit code, enter it, then choose a new password. The code works once, for 10 minutes, and stops after 5 wrong tries. An account can get one code a minute and 10 a day. A new password logs them out everywhere else.
 
-While developing, the email is printed in the terminal. To send real ones, set `SMTP_URL` and `MAIL_FROM` (see `server/.env.example`). In production, "Forgot password?" is hidden until both are set. Some hosts block sending mail on their free plans, so check that first.
+While developing, the email is printed in the terminal. To send real ones, set `SMTP_URL` and `MAIL_FROM` (see `server/.env.example`). In production, "Forgot password?" is hidden until both are set. People see the address that sends, so use a separate Gmail made for the app, or an email service with your own domain. Some hosts block sending mail on their free plans, so check that first.
 
 ## Going online
 
