@@ -37,6 +37,7 @@ const presentMatch = (match, { userId, isOrganizer }) => ({
   toss: match.toss && { winner: match.toss.winner, decision: match.toss.decision },
   score: match.score,
   result: match.result,
+  manOfTheMatch: match.manOfTheMatch ?? null,
   isAbandoned: match.abandoned,
 });
 

@@ -47,6 +47,7 @@ const matchSchema = new mongoose.Schema(
     lastSeq: { type: Number, default: 0 },
     score: { type: Mixed, default: [] },
     result: { type: Mixed, default: null },
+    manOfTheMatch: { type: Mixed, default: null },
   },
   { timestamps: true },
 );

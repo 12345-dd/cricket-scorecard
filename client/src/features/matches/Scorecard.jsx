@@ -1,3 +1,4 @@
+import { Award } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Card } from '../../components/Card.jsx';
 import { Crest } from '../../components/Crest.jsx';
@@ -266,7 +267,15 @@ export function StandoutsCard({ match, parts, className = 'flex-1' }) {
 
   return (
     <Card aria-label="Standouts" className={`flex min-h-0 min-w-0 flex-col max-sm:px-3 max-sm:py-2 ${className}`}>
-      <h2 className="shrink-0 border-b-2 border-primary-100 pb-1.5 text-sm font-bold text-primary-700">Standouts</h2>
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-primary-100 pb-1.5">
+        <h2 className="text-sm font-bold text-primary-700">Standouts</h2>
+        {match.manOfTheMatch && (
+          <span className="flex min-w-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800 ring-1 ring-amber-200">
+            <Award size={12} aria-hidden="true" className="shrink-0 text-amber-500" />
+            <span className="truncate">MOTM: {match.manOfTheMatch.name}</span>
+          </span>
+        )}
+      </div>
       {rows.length === 0 && <p className="py-3 text-zinc-600">No runs or wickets yet</p>}
       <PagedList
         label="Standouts"

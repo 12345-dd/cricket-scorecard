@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Award } from 'lucide-react';
 import { Link } from 'react-router';
 import { MATCH_STATUS } from '@cricket/shared';
 import { Crest } from '../../components/Crest.jsx';
@@ -105,6 +105,12 @@ export function FeaturedMatch({ match, tournamentId, userId, className = '' }) {
           <div className="leading-snug">
             <StageTag stage={match.stage} className="mb-1.5 inline-block text-sm" />
             <p className="font-bold text-highlight-400">{subtitle}</p>
+            {match.manOfTheMatch && (
+              <p className="mt-1 flex items-center justify-center gap-1 truncate text-xs font-semibold text-zinc-200">
+                <Award size={14} aria-hidden="true" className="shrink-0 text-highlight-400" />
+                <span className="truncate">MOTM: {match.manOfTheMatch.name}</span>
+              </p>
+            )}
             {match.tournament && <p className="truncate text-sm text-zinc-200">{match.tournament.name}</p>}
           </div>
           <Link

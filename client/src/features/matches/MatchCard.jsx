@@ -1,3 +1,4 @@
+import { Award } from 'lucide-react';
 import { Link } from 'react-router';
 import { Crest } from '../../components/Crest.jsx';
 import { matchTime } from '../../lib/format.js';
@@ -55,6 +56,12 @@ export function MatchCard({ match, tournamentId, userId, detail }) {
         </span>
         <TeamLine match={match} side="home" />
         <TeamLine match={match} side="away" />
+        {match.manOfTheMatch && (
+          <span className="mt-0.5 flex items-center gap-1 truncate border-t border-zinc-100 pt-1 text-xs font-semibold text-zinc-600">
+            <Award size={13} aria-hidden="true" className="shrink-0 text-amber-500" />
+            <span className="truncate">MOTM: {match.manOfTheMatch.name}</span>
+          </span>
+        )}
       </Link>
     </li>
   );
