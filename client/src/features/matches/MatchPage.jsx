@@ -7,6 +7,7 @@ import { Page } from '../../components/Page.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
 import { request } from '../../lib/api.js';
 import { useAction } from '../../lib/useAction.js';
+import { confirmToast, toast } from '../../lib/toast.jsx';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -97,7 +98,12 @@ export function MatchPage() {
                 label="Delete match"
                 variant="danger"
                 disabled={remove.busy}
-                onClick={() => window.confirm('Delete this match from the fixtures?') && remove.run()}
+                onClick={async () => {
+                  if (await confirmToast('Delete this match from the fixtures?', { confirmLabel: 'Delete' })) {
+                    await remove.run();
+                    toast.success('Match deleted');
+                  }
+                }}
               />
             )}
           </div>
@@ -115,7 +121,13 @@ export function MatchPage() {
                   icon={CloudRain}
                   label="Abandon match"
                   disabled={abandon.busy}
-                  onClick={() => window.confirm(`Abandon this match without playing it? ${match.stage ? 'The team placed higher goes through.' : 'Both teams share the points.'} To play it on another day, change its day instead.`) && abandon.run(true)}
+                  onClick={async () => {
+                    const msg = `Abandon this match without playing it? ${match.stage ? 'The team placed higher goes through.' : 'Both teams share the points.'} To play it on another day, change its day instead.`;
+                    if (await confirmToast(msg, { confirmLabel: 'Abandon match' })) {
+                      await abandon.run(true);
+                      toast.info('Match abandoned');
+                    }
+                  }}
                 />
               )}
               {match.isAbandoned && (

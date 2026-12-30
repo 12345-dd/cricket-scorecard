@@ -8,6 +8,7 @@ import { Stage } from '../../components/Stage.jsx';
 import { request } from '../../lib/api.js';
 import { plural } from '../../lib/format.js';
 import { useAction } from '../../lib/useAction.js';
+import { confirmToast, toast } from '../../lib/toast.jsx';
 import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { ChampionPanel } from '../tournaments/ChampionPanel.jsx';
@@ -128,9 +129,15 @@ export function FixturesTab({ tournament, teams, champion, isOrganizer, onChange
                   label="Delete fixtures"
                   variant="danger"
                   disabled={clear.busy}
-                  onClick={() =>
-                    window.confirm(isKnockout ? 'Delete the draw and all its matches? This can’t be undone.' : `Delete ${plural(unplayed, 'match', 'matches')} without a toss, with their days and scorers? This can’t be undone.`) && clear.run()
-                  }
+                  onClick={async () => {
+                    const msg = isKnockout
+                      ? 'Delete the draw and all its matches? This can’t be undone.'
+                      : `Delete ${plural(unplayed, 'match', 'matches')} without a toss, with their days and scorers? This can’t be undone.`;
+                    if (await confirmToast(msg, { confirmLabel: 'Delete' })) {
+                      await clear.run();
+                      toast.success('Fixtures deleted');
+                    }
+                  }}
                 />
               )}
             </div>

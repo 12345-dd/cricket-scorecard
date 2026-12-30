@@ -8,6 +8,7 @@ import { ROLE_LABELS, RoleIcon } from '../../components/PlayerRole.jsx';
 import { Toggle } from '../../components/Toggle.jsx';
 import { request } from '../../lib/api.js';
 import { useAction } from '../../lib/useAction.js';
+import { confirmToast, toast } from '../../lib/toast.jsx';
 
 // The private link for a player to claim their name, so their matches count in their own career.
 function PlayerLink({ player, path, canBeMe, onOpen, onSaved, onClose }) {
@@ -31,7 +32,15 @@ function PlayerLink({ player, path, canBeMe, onOpen, onSaved, onClose }) {
             variant="danger"
             className="px-3.5"
             disabled={unlink.busy}
-            onClick={() => window.confirm(player.isMe ? 'Unlink yourself? These matches leave your career.' : `Unlink ${player.name}? They will no longer see this tournament, and its matches leave their career.`) && unlink.run()}
+            onClick={async () => {
+              const msg = player.isMe
+                ? 'Unlink yourself? These matches leave your career.'
+                : `Unlink ${player.name}? They will no longer see this tournament, and its matches leave their career.`;
+              if (await confirmToast(msg, { confirmLabel: 'Unlink' })) {
+                await unlink.run();
+                toast.info('Player unlinked');
+              }
+            }}
           >
             Unlink
           </Button>

@@ -1,5 +1,6 @@
 import { APP_NAME } from '@cricket/shared';
 import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { confirmToast } from '../../lib/toast.jsx';
 import { Link, useLocation } from 'react-router';
 import { Logo } from '../../components/Logo.jsx';
 import { useAuth } from '../../features/auth/AuthContext.jsx';
@@ -76,7 +77,11 @@ export function Sidebar({ collapsed, onToggle, onLogOut }) {
           )}
           <button
             type="button"
-            onClick={onLogOut}
+            onClick={async () => {
+              if (await confirmToast('Are you sure you want to log out?', { confirmLabel: 'Log out', danger: false })) {
+                await onLogOut();
+              }
+            }}
             aria-label="Log out"
             title="Log out"
             className="grid size-10 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-red-50 hover:text-red-700"

@@ -1,4 +1,5 @@
 import { Check, Copy, RefreshCw } from 'lucide-react';
+import { confirmToast, toast } from '../lib/toast.jsx';
 import { useState } from 'react';
 import { Button, buttonClass, IconButton } from './Button.jsx';
 
@@ -43,7 +44,12 @@ export function ShareLink({ path, message, busy, onReset }) {
             icon={RefreshCw}
             label="Make a new link"
             disabled={busy}
-            onClick={() => window.confirm('Make a new link? The old link will stop working.') && onReset()}
+            onClick={async () => {
+              if (await confirmToast('Make a new link? The old link will stop working.', { confirmLabel: 'Reset link' })) {
+                await onReset();
+                toast.success('New link generated');
+              }
+            }}
           />
         )}
       </div>

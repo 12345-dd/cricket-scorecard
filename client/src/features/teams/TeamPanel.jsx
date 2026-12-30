@@ -9,6 +9,7 @@ import { PlayerMarks } from '../../components/PlayerRole.jsx';
 import { request } from '../../lib/api.js';
 import { teamLook } from '../../lib/teamLook.js';
 import { useAction } from '../../lib/useAction.js';
+import { confirmToast, toast } from '../../lib/toast.jsx';
 import { PlayerDialog } from './PlayerDialog.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
 import { AddPlayersDialog, RenameTeamDialog } from './TeamDialogs.jsx';
@@ -113,7 +114,12 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, isP
             label="Delete team"
             variant="danger"
             disabled={action.busy}
-            onClick={() => window.confirm(`Delete ${team.name} and its squad? This can’t be undone.`) && action.run('DELETE')}
+            onClick={async () => {
+              if (await confirmToast(`Delete ${team.name} and its squad? This can’t be undone.`, { confirmLabel: 'Delete' })) {
+                await action.run('DELETE');
+                toast.success('Team deleted');
+              }
+            }}
           />
         )}
       </div>
@@ -140,7 +146,12 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, isP
               onEdit={team.canEdit ? () => setEditing(player.id) : undefined}
               onRemove={
                 team.canEdit &&
-                (() => window.confirm(`Remove ${player.name} from ${team.name}?`) && action.run('DELETE', `/players/${player.id}`))
+                (async () => {
+                  if (await confirmToast(`Remove ${player.name} from ${team.name}?`, { confirmLabel: 'Remove' })) {
+                    await action.run('DELETE', `/players/${player.id}`);
+                    toast.success('Player removed');
+                  }
+                })
               }
             />
           )}

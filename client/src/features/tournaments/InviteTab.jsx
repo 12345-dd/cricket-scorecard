@@ -9,6 +9,7 @@ import { Tabs } from '../../components/Tabs.jsx';
 import { Toggle } from '../../components/Toggle.jsx';
 import { request } from '../../lib/api.js';
 import { useAction } from '../../lib/useAction.js';
+import { confirmToast, toast } from '../../lib/toast.jsx';
 
 const HEADING = 'mb-1 text-lg font-extrabold text-ink-950 max-lg:hidden';
 const TABS = [
@@ -81,7 +82,12 @@ function ScorersCard({ tournament, scoring, onChanged, className }) {
                   disabled={busy}
                   aria-label={`Remove ${name}`}
                   title={`Remove ${name}`}
-                  onClick={() => window.confirm(`Remove ${name} as a scorer? Their matches will need someone else.`) && run('DELETE', `/${id}`)}
+                  onClick={async () => {
+                    if (await confirmToast(`Remove ${name} as a scorer? Their matches will need someone else.`, { confirmLabel: 'Remove' })) {
+                      await run('DELETE', `/${id}`);
+                      toast.info('Scorer removed');
+                    }
+                  }}
                   className="grid size-11 place-items-center rounded-control text-zinc-500 hover:bg-red-50 hover:text-red-700"
                 >
                   <X size={18} aria-hidden="true" />

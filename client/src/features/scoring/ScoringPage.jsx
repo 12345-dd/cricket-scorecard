@@ -1,4 +1,5 @@
 import { CirclePlus, CircleSlash, CloudOff, CloudRain, CloudUpload, LogOut, Pencil, RefreshCw, Trophy, Undo2, UserX } from 'lucide-react';
+import { confirmToast } from '../../lib/toast.jsx';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import {
@@ -160,7 +161,7 @@ function Console({ match, saved, path, userId, onForget }) {
       setOpen({ name, ...details });
     });
 
-  function fixBall(ballId, ball) {
+  async function fixBall(ballId, ball) {
     const setup = {
       rules: fullRules,
       battingLineup: match.sides[batting].map(({ id }) => id),
@@ -175,7 +176,7 @@ function Console({ match, saved, path, userId, onForget }) {
       return;
     }
     const moved = movedBalls.length;
-    if (moved > 0 && !window.confirm(`This changes the strike, so ${plural(moved, 'later ball')} will move to the other batter. Is that right?`)) return;
+    if (moved > 0 && !(await confirmToast(`This changes the strike, so ${plural(moved, 'later ball')} will move to the other batter. Is that right?`, { confirmLabel: 'Confirm', danger: false }))) return;
     record(change);
   }
 
@@ -205,7 +206,11 @@ function Console({ match, saved, path, userId, onForget }) {
                 <Button
                   variant="secondary"
                   className="px-3"
-                  onClick={() => window.confirm('End the innings? Nobody else can bat.') && record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.NO_BATTERS_LEFT })}
+                  onClick={async () => {
+                    if (await confirmToast('End the innings? Nobody else can bat.', { confirmLabel: 'End innings' })) {
+                      record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.NO_BATTERS_LEFT });
+                    }
+                  }}
                 >
                   End innings
                 </Button>
@@ -308,7 +313,11 @@ function Console({ match, saved, path, userId, onForget }) {
               label: 'Bowler runs out non-striker',
               icon: UserX,
               disabled: innings.lastManStanding,
-              onClick: () => window.confirm(`${nameOf(innings.nonStrikerId)} is run out by the bowler?`) && record({ type: EVENT.NON_STRIKER_RUN_OUT }),
+              onClick: async () => {
+                if (await confirmToast(`${nameOf(innings.nonStrikerId)} is run out by the bowler?`, { confirmLabel: 'Confirm' })) {
+                  record({ type: EVENT.NON_STRIKER_RUN_OUT });
+                }
+              },
             },
             { key: 'penalty', label: 'Penalty runs', icon: CirclePlus, onClick: show('penalty') },
             innings.superOver
@@ -316,9 +325,12 @@ function Console({ match, saved, path, userId, onForget }) {
                   key: 'stop',
                   icon: CircleSlash,
                   label: 'Stop the super over',
-                  onClick: () =>
-                    window.confirm(`Stop the super over? ${match.stage ? 'The team placed higher goes through.' : 'The match stays tied.'}`) &&
-                    record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED }),
+                  onClick: async () => {
+                    const msg = `Stop the super over? ${match.stage ? 'The team placed higher goes through.' : 'The match stays tied.'}`;
+                    if (await confirmToast(msg, { confirmLabel: 'Stop super over' })) {
+                      record({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED });
+                    }
+                  },
                 }
               : { key: 'rain', label: 'Rain, DLS or abandon', icon: CloudRain, onClick: show('rain') },
           ]}

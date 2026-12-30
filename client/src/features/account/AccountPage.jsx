@@ -7,6 +7,7 @@ import { FormError } from '../../components/PageState.jsx';
 import { PlateText } from '../../components/PlateText.jsx';
 import { initials } from '../../lib/initials.js';
 import { useAction } from '../../lib/useAction.js';
+import { confirmToast } from '../../lib/toast.jsx';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 
@@ -43,12 +44,27 @@ export function AccountPage() {
       />
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <LogOutCard icon={LogOut} title="This device" detail="You’ll need your password or Google to come back.">
-          <Button disabled={busy} onClick={() => run()}>
+          <Button
+            disabled={busy}
+            onClick={async () => {
+              if (await confirmToast('Are you sure you want to log out?', { confirmLabel: 'Log out', danger: false })) {
+                await run();
+              }
+            }}
+          >
             Log out here
           </Button>
         </LogOutCard>
         <LogOutCard icon={MonitorSmartphone} title="Every device" detail="Lost a phone, or used someone else’s? Log out on all devices.">
-          <Button variant="secondary" disabled={busy} onClick={() => run({ everywhere: true })}>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              if (await confirmToast('Are you sure you want to log out on all devices?', { confirmLabel: 'Log out all' })) {
+                await run({ everywhere: true });
+              }
+            }}
+          >
             Log out on all devices
           </Button>
         </LogOutCard>

@@ -5,6 +5,7 @@ import { FormError } from '../../components/PageState.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
 import { request } from '../../lib/api.js';
 import { useAction } from '../../lib/useAction.js';
+import { confirmToast, toast } from '../../lib/toast.jsx';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { CoinToss } from './CoinToss.jsx';
 import { SquadPicker } from './SquadPicker.jsx';
@@ -123,7 +124,12 @@ export function TossForm({ match, path, onSaved, onClose }) {
           <Button
             variant="danger"
             disabled={save.busy}
-            onClick={() => window.confirm('Clear the toss and both sides?') && save.run('DELETE')}
+            onClick={async () => {
+              if (await confirmToast('Clear the toss and both sides?', { confirmLabel: 'Clear' })) {
+                await save.run('DELETE');
+                toast.info('Toss and sides cleared');
+              }
+            }}
             className="max-sm:px-3"
           >
             Clear toss

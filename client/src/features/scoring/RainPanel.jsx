@@ -1,6 +1,7 @@
 import { CircleSlash, CloudRain, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { EVENT, INNINGS_END } from '@cricket/shared';
+import { confirmToast } from '../../lib/toast.jsx';
 import { Button } from '../../components/Button.jsx';
 import { PlateStepper } from '../../components/PlateStepper.jsx';
 import { PlateText } from '../../components/PlateText.jsx';
@@ -21,15 +22,15 @@ function verdict({ runs, parNow }, batting, bowling) {
 export function RainPanel({ innings, batting, bowling, isPlayoff, onFewer, onRecord, onBack }) {
   const isChase = innings.target !== null;
   const nothingBowled = innings.legalBalls === 0;
-  const stop = () => {
+  const stop = async () => {
     const question = isChase
       ? `${verdict(innings, batting, bowling)} End the match now?`
       : `End the innings of ${batting.name} on ${innings.runs}/${innings.wickets}? ${bowling.name} bat next, and DLS sets their target.`;
-    if (window.confirm(question)) onRecord({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.STOPPED });
+    if (await confirmToast(question, { confirmLabel: 'End innings' })) onRecord({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.STOPPED });
   };
-  const abandon = () => {
+  const abandon = async () => {
     const after = isPlayoff ? 'The team placed higher goes through.' : 'Both teams share the points.';
-    if (window.confirm(`Abandon the match with no result? ${after}`)) onRecord({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED });
+    if (await confirmToast(`Abandon the match with no result? ${after}`, { confirmLabel: 'Abandon' })) onRecord({ type: EVENT.INNINGS_CLOSED, reason: INNINGS_END.ABANDONED });
   };
   const detail = innings.parNow === null ? 'What happens to the match?' : `DLS par score now is ${innings.parNow}. They have ${innings.runs}`;
 
