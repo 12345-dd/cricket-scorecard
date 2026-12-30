@@ -8,6 +8,26 @@ import { Team } from './team.model.js';
 
 // A private link lets one person claim one name in a squad. It works once.
 
+// One account is one player in each tournament.
+export async function requireNotPlaying(tournamentId, userId) {
+  const other = await Player.findOne({ userId, teamId: { $in: await Team.distinct('_id', { tournamentId }) } });
+  if (other) throw new AppError(409, 'ALREADY_PLAYING', `You are already ${other.name} in this tournament`);
+}
+
+// Links the player to the account if they still match. Returns whether they are linked to it now.
+async function linkPlayer({ _id: teamId, tournamentId, captainId }, player, userId) {
+  await requireNotPlaying(tournamentId, userId);
+  // The role comes first: without it, they could not open the tournament. A captain has their own.
+  const role = !captainId?.equals(userId) && { tournamentId, userId, role: ROLE.PLAYER };
+  // Mongoose changes the objects it is given, so each call gets its own.
+  if (role) await Membership.updateOne({ ...role }, { ...role }, { upsert: true });
+  const { modifiedCount } = await Player.updateOne({ ...player, teamId }, { userId, $unset: { linkToken: 1 } });
+  // Pressing the button twice is not someone else getting there first.
+  if (modifiedCount > 0 || (await Player.exists({ _id: player._id, userId }))) return true;
+  if (role) await Membership.deleteOne(role);
+  return false;
+}
+
 const notInSquad = () => new AppError(404, 'NOT_FOUND', 'This player is no longer in the squad');
 
 // The same link each time, until it is used or removed.
@@ -43,19 +63,17 @@ export async function getPlayerInvite(token) {
 
 export async function acceptPlayerInvite(token, userId) {
   const { player, team } = await findByLink(token);
-  const { tournamentId } = team;
-  const other = await Player.findOne({ userId, teamId: { $in: await Team.distinct('_id', { tournamentId }) } });
-  if (other) throw new AppError(409, 'ALREADY_PLAYING', `You are already ${other.name} in this tournament`);
-
-  // The role comes first: without it, they could not open the tournament.
-  const role = { tournamentId, userId, role: ROLE.PLAYER };
-  // Mongoose changes the objects it is given, so each call gets its own.
-  await Membership.updateOne({ ...role }, { ...role }, { upsert: true });
-  const { modifiedCount } = await Player.updateOne({ _id: player._id, linkToken: token }, { userId, $unset: { linkToken: 1 } });
-  // Pressing the button twice is not someone else using the link.
-  if (modifiedCount === 0 && !(await Player.exists({ _id: player._id, userId }))) {
-    await Membership.deleteOne(role);
+  if (!(await linkPlayer(team, { _id: player._id, linkToken: token }, userId))) {
     throw new AppError(409, 'LINK_USED', 'Someone has just used this link. Ask your captain for a new one');
   }
-  return { tournamentId: tournamentId.toString() };
+  return { tournamentId: team.tournamentId.toString() };
+}
+
+export async function claimAsMe(team, playerId, userId) {
+  if (team.status !== TEAM_STATUS.APPROVED) throw new AppError(409, 'NOT_APPROVED', 'Approve the team first');
+  const player = await Player.findOne({ _id: playerId, teamId: team._id });
+  if (!player) throw notInSquad();
+  if (player.userId || !(await linkPlayer(team, { _id: player._id, userId: null }, userId))) {
+    throw new AppError(409, 'ALREADY_LINKED', `${player.name} is already linked to an account`);
+  }
 }

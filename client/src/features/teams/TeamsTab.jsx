@@ -47,6 +47,7 @@ export function TeamsTab({ tournament, teams, isOrganizer, openId, onOpen, onCha
   const sorted = teams.toSorted((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
   const opened = sorted.find((team) => team.id === openId);
   const shown = opened ?? sorted[0];
+  const isPlaying = teams.some(({ players }) => players.some(({ isMe }) => isMe));
 
   return (
     <div className="flex min-h-0 flex-1 gap-5">
@@ -83,6 +84,7 @@ export function TeamsTab({ tournament, teams, isOrganizer, openId, onOpen, onCha
             tournamentId={tournament.id}
             playersPerSide={tournament.rules.playersPerSide}
             isOrganizer={isOrganizer}
+            isPlaying={isPlaying}
             onBack={() => onOpen(null)}
             onChanged={async () => {
               // Approving moves a team down the list. Keep showing the same one.
@@ -92,7 +94,7 @@ export function TeamsTab({ tournament, teams, isOrganizer, openId, onOpen, onCha
           />
         </Card>
       )}
-      {adding && <AddTeamDialog tournamentId={tournament.id} onSaved={onChanged} onClose={() => setAdding(false)} />}
+      {adding && <AddTeamDialog tournamentId={tournament.id} playersPerSide={tournament.rules.playersPerSide} isPlaying={isPlaying} onSaved={onChanged} onClose={() => setAdding(false)} />}
     </div>
   );
 }

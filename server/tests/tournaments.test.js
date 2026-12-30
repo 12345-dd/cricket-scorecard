@@ -93,6 +93,13 @@ describe('registration link', () => {
     });
   });
 
+  it('keeps the roles and the captain chosen when entering', async () => {
+    const players = [{ name: 'Dev', role: 'KEEPER', isCaptain: true }, { name: 'Imran' }];
+    await captain.post(link, team('Panthers', { players, captainRole: 'BOWLER' }));
+    const marks = (await view(captain)).teams[0].players.map(({ name, role, isCaptain }) => [name, role, isCaptain]);
+    expect(marks).toEqual([['Cara', 'BOWLER', false], ['Dev', 'KEEPER', true], ['Imran', null, false]]);
+  });
+
   it('allows a captain who is not playing', async () => {
     await captain.post(link, team('Panthers', { captainPlays: false }));
     expect((await view(captain)).teams[0].players).toHaveLength(2);
@@ -182,6 +189,46 @@ describe('teams', () => {
     expect((await set(captain, players[1], { role: 'UMPIRE', isCaptain: false })).status).toBe(400);
     expect((await set(captain, { id: 'nobody' }, { role: null, isCaptain: false })).status).toBe(404);
     expect((await set(stranger, players[1], { role: null, isCaptain: false })).status).toBe(403);
+  });
+
+  it('adds players with their roles, and a new captain replaces the old one', async () => {
+    const add = (players) => captain.post(`${teamPath}/players`, { players });
+    expect((await add([{ name: 'Zoya', role: 'ALL_ROUNDER', isCaptain: true }, { name: 'Kabir', role: 'BATTER' }])).status).toBe(204);
+    const { players } = (await view(captain)).teams[0];
+    expect(players.filter((p) => p.isCaptain).map((p) => p.name)).toEqual(['Zoya']);
+    expect(players.slice(-2).map((p) => p.role)).toEqual(['ALL_ROUNDER', 'BATTER']);
+    expect((await add([{ name: 'Al Bo', isCaptain: true }, { name: 'Cy Do', isCaptain: true }])).body.error.fields).toHaveProperty('players');
+    expect((await add([{ name: 'Al Bo', role: 'UMPIRE' }])).status).toBe(400);
+  });
+
+  it('lets the organizer play in a team they add', async () => {
+    const me = { role: 'BATTER', isCaptain: false };
+    const add = (name, extra) => organizer.post(`/tournaments/${id}/teams`, team(name, extra));
+    const both = { me: { ...me, isCaptain: true }, players: [{ name: 'Dev', isCaptain: true }] };
+    expect((await add('Owls', both)).body.error.fields).toHaveProperty('players');
+    expect((await add('Owls', { me })).status).toBe(201);
+    const owls = (await view(organizer)).teams.find((t) => t.name === 'Owls');
+    expect(owls.players[0]).toMatchObject({ role: 'BATTER', isMe: true, isLinked: true });
+    expect(owls.players[1]).toMatchObject({ name: 'Dev', isMe: false, isLinked: false });
+    expect((await view(captain)).teams.flatMap((t) => t.players).filter((p) => p.isMe)).toHaveLength(1);
+    expect((await add('Hawks', { me })).body.error.code).toBe('ALREADY_PLAYING');
+    expect((await view(organizer)).teams.some((t) => t.name === 'Hawks')).toBe(false);
+  });
+
+  it('lets whoever manages a team say which player they are, once', async () => {
+    const { players } = (await view(captain)).teams[0];
+    const isMe = (who, player) => who.post(`${teamPath}/players/${player.id}/me`);
+    expect((await isMe(organizer, players[1])).body.error.code).toBe('NOT_APPROVED');
+    await organizer.put(`${teamPath}/status`, { status: 'APPROVED' });
+    expect((await isMe(stranger, players[1])).status).toBe(403);
+    expect((await isMe(organizer, players[0])).body.error.code).toBe('ALREADY_LINKED');
+    expect((await isMe(captain, players[1])).body.error.code).toBe('ALREADY_PLAYING');
+    expect((await isMe(organizer, players[1])).status).toBe(204);
+    expect((await view(organizer)).teams[0].players[1]).toMatchObject({ isMe: true, isLinked: true });
+    expect((await isMe(organizer, players[2])).body.error.code).toBe('ALREADY_PLAYING');
+    // Unlinking takes away the player's role only.
+    expect((await organizer.del(`${teamPath}/players/${players[1].id}/link`)).status).toBe(204);
+    expect((await isMe(organizer, players[2])).status).toBe(204);
   });
 
   it('adds a pasted list completely or not at all', async () => {

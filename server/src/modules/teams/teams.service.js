@@ -5,6 +5,7 @@ import { Match } from '../matches/match.model.js';
 import { User } from '../auth/user.model.js';
 import { Membership } from '../tournaments/membership.model.js';
 import { Tournament } from '../tournaments/tournament.model.js';
+import { requireNotPlaying } from './player-links.service.js';
 import { Player } from './player.model.js';
 import { Team } from './team.model.js';
 
@@ -44,7 +45,11 @@ export async function listTeams(tournamentId, { userId, isOrganizer }) {
       canEdit,
       players: players
         .filter((player) => player.teamId.equals(team._id))
-        .map((player) => ({ ...presentPlayer(player), ...(canEdit && { isLinked: Boolean(player.userId) }) })),
+        .map((player) => ({
+          ...presentPlayer(player),
+          isMe: Boolean(player.userId?.equals(userId)),
+          ...(canEdit && { isLinked: Boolean(player.userId) }),
+        })),
     };
   });
 }
@@ -64,13 +69,32 @@ async function createTeam({ players, ...team }) {
   }
 }
 
-export const addTeam = (tournamentId, { players, ...details }) =>
-  createTeam({
+// Puts someone with an account first in a new squad. They may have typed their own name in the list too.
+async function withAccount(players, userId, details) {
+  const { name } = await User.findById(userId);
+  const squad = [{ name, userId, ...details }, ...players.filter((player) => nameKey(player.name) !== nameKey(name))];
+  if (squad.length > MAX_SQUAD) {
+    throw new AppError(400, 'INVALID_INPUT', 'Check the form', {
+      players: `A squad can have up to ${MAX_SQUAD} players, including you`,
+    });
+  }
+  return squad;
+}
+
+export async function addTeam(tournamentId, userId, { players, me, ...details }) {
+  if (me) await requireNotPlaying(tournamentId, userId);
+  const team = await createTeam({
     ...details,
     tournamentId,
     status: TEAM_STATUS.APPROVED,
-    players: players.map((name) => ({ name })),
+    players: me ? await withAccount(players, userId, me) : players,
   });
+  if (me) {
+    const role = { tournamentId, userId, role: ROLE.PLAYER };
+    await Membership.updateOne({ ...role }, { ...role }, { upsert: true });
+  }
+  return team;
+}
 
 async function findByLink(token) {
   const tournament = await Tournament.findOne({ 'registration.token': token });
@@ -85,22 +109,16 @@ export async function getInvitation(token) {
   return { name, venue, startsOn, rules, open: registration.open };
 }
 
-export async function registerTeam(token, userId, { players, captainPlays, ...details }) {
+export async function registerTeam(token, userId, { players, captainPlays, captainRole, ...details }) {
   const tournament = await findByLink(token);
   if (!tournament.registration.open) {
     throw new AppError(409, 'REGISTRATION_CLOSED', 'Registration for this tournament is closed');
   }
 
-  let squad = players.map((name) => ({ name }));
+  let squad = players;
   if (captainPlays) {
-    const { name } = await User.findById(userId);
-    // The captain may have typed their own name in the list too.
-    squad = [{ name, userId, isCaptain: true }, ...squad.filter((player) => nameKey(player.name) !== nameKey(name))];
-  }
-  if (squad.length > MAX_SQUAD) {
-    throw new AppError(400, 'INVALID_INPUT', 'Check the form', {
-      players: `A squad can have up to ${MAX_SQUAD} players, including you`,
-    });
+    // They lead the team unless they chose someone else.
+    squad = await withAccount(players, userId, { role: captainRole, isCaptain: !players.some(({ isCaptain }) => isCaptain) });
   }
   const team = await createTeam({
     ...details,
@@ -165,19 +183,24 @@ export async function removeTeam(team) {
   await Team.deleteOne({ _id: team._id });
 }
 
-export async function addPlayers(team, names) {
+const keepOneCaptain = (team, playerId) =>
+  Player.updateMany({ teamId: team._id, _id: { $ne: playerId }, isCaptain: true }, { isCaptain: false });
+
+export async function addPlayers(team, players) {
   const existing = await Player.find({ teamId: team._id }).lean();
   const invalid = (message) => new AppError(400, 'INVALID_INPUT', 'Check the form', { players: message });
 
-  if (existing.length + names.length > MAX_SQUAD) {
+  if (existing.length + players.length > MAX_SQUAD) {
     throw invalid(`A squad can have up to ${MAX_SQUAD} players`);
   }
   // Checked first so that a pasted list is added completely or not at all.
-  const taken = names.find((name) => existing.some((player) => player.nameKey === nameKey(name)));
-  if (taken) throw invalid(`${taken} is already in the squad`);
+  const taken = players.find(({ name }) => existing.some((player) => player.nameKey === nameKey(name)));
+  if (taken) throw invalid(`${taken.name} is already in the squad`);
 
   try {
-    await Player.insertMany(names.map((name) => ({ teamId: team._id, name, nameKey: nameKey(name) })));
+    const added = await Player.insertMany(players.map((player) => ({ ...player, teamId: team._id, nameKey: nameKey(player.name) })));
+    const captain = added.find(({ isCaptain }) => isCaptain);
+    if (captain) await keepOneCaptain(team, captain._id);
   } catch (error) {
     throw explainDuplicate(error);
   }
@@ -186,7 +209,7 @@ export async function addPlayers(team, names) {
 export async function updatePlayer(team, playerId, { role, isCaptain }) {
   const player = await Player.findOneAndUpdate({ _id: playerId, teamId: team._id }, { role, isCaptain });
   if (!player) throw new AppError(404, 'NOT_FOUND', 'This player is no longer in the squad');
-  if (isCaptain) await Player.updateMany({ teamId: team._id, _id: { $ne: playerId }, isCaptain: true }, { isCaptain: false });
+  if (isCaptain) await keepOneCaptain(team, playerId);
 }
 
 export async function removePlayer(team, playerId) {

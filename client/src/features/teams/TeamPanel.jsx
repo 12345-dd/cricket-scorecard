@@ -26,12 +26,14 @@ function PlayerRow({ number, player, busy, onEdit, onRemove }) {
           className="group flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control text-left font-semibold"
         >
           <span className="truncate group-hover:underline">{player.name}</span>
+          {player.isMe && <You />}
           <PlayerMarks player={player} className="text-primary-600" />
           {!player.role && !player.isCaptain && <span className="shrink-0 text-sm font-semibold text-primary-600">Set role</span>}
         </button>
       ) : (
         <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
           <span className="truncate">{player.name}</span>
+          {player.isMe && <You />}
           <PlayerMarks player={player} className="text-primary-600" />
         </span>
       )}
@@ -51,8 +53,10 @@ function PlayerRow({ number, player, busy, onEdit, onRemove }) {
   );
 }
 
-// One team and its squad. onBack returns to the list on small screens.
-export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onChanged, onBack }) {
+const You = () => <span className="shrink-0 rounded-full bg-highlight-400 px-2 text-xs leading-5 font-extrabold text-ink-950">You</span>;
+
+// One team and its squad. isPlaying: the person looking is a player in this tournament. onBack returns to the list on small screens.
+export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, isPlaying, onChanged, onBack }) {
   const [dialog, setDialog] = useState(null);
   // The id of the player whose role is being set.
   const [editing, setEditing] = useState(null);
@@ -143,9 +147,9 @@ export function TeamPanel({ team, tournamentId, playersPerSide, isOrganizer, onC
         />
       </div>
       {edited && (
-        <PlayerDialog key={edited.id} player={edited} path={path} canLink={team.status === TEAM_STATUS.APPROVED} onSaved={onChanged} onNext={afterEdited && (() => setEditing(afterEdited.id))} onClose={() => setEditing(null)} />
+        <PlayerDialog key={edited.id} player={edited} path={path} canLink={team.status === TEAM_STATUS.APPROVED} canBeMe={!isPlaying} onSaved={onChanged} onNext={afterEdited && (() => setEditing(afterEdited.id))} onClose={() => setEditing(null)} />
       )}
-      {dialog === 'players' && <AddPlayersDialog {...dialogProps} />}
+      {dialog === 'players' && <AddPlayersDialog {...dialogProps} missing={missing} />}
       {dialog === 'rename' && <RenameTeamDialog {...dialogProps} />}
     </section>
   );

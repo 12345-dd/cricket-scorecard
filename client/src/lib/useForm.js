@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fieldErrors } from '@cricket/shared';
 import { useAction } from './useAction.js';
 
-// Squad errors come back as "players" or "players.3". Both belong to the one squad box.
+// Squad errors come back as "players" or "players.3.name". Both are shown under the list of players.
 function groupErrors(fields) {
   const grouped = {};
   for (const [path, message] of Object.entries(fields)) grouped[path.split('.')[0]] ??= message;

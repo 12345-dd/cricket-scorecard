@@ -1,8 +1,11 @@
 import { X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef } from 'react';
 
+const SIZES = { large: 'max-w-200', wide: 'max-w-5xl' };
+
 // Render it to open it, and stop rendering it to close it.
-export function Modal({ title, onClose, children }) {
+// size: 'large' or 'wide', whose content shrinks to fit the screen.
+export function Modal({ title, size, onClose, children }) {
   const id = useId();
   const ref = useRef(null);
 
@@ -21,9 +24,9 @@ export function Modal({ title, onClose, children }) {
         event.preventDefault();
         onClose();
       }}
-      className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-left text-zinc-900 shadow-2xl backdrop:bg-ink-950/60 sm:p-7"
+      className={`m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl bg-white text-left text-zinc-900 shadow-2xl backdrop:bg-ink-950/60 ${size ? `flex flex-col p-4 sm:p-6 ${SIZES[size]}` : 'max-w-lg p-5 sm:p-7'}`}
     >
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className={`flex shrink-0 items-center justify-between gap-3 ${size ? 'mb-2 sm:mb-3' : 'mb-4'}`}>
         <h2 id={id} className="font-display text-2xl leading-tight font-black text-ink-950">
           {title}
         </h2>

@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { parseSquad, teamRegistrationSchema } from '@cricket/shared';
+import { teamRegistrationSchema } from '@cricket/shared';
 import { Button, buttonClass } from '../../components/Button.jsx';
 import { Card } from '../../components/Card.jsx';
 import { Hero } from '../../components/Hero.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
 import { PublicPage } from '../../components/PublicPage.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
-import { Toggle } from '../../components/Toggle.jsx';
 import { request } from '../../lib/api.js';
 import { placeAndDate } from '../../lib/format.js';
 import { useForm } from '../../lib/useForm.js';
@@ -16,7 +15,9 @@ import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { SignInLinks } from '../auth/SignInLinks.jsx';
 import { RulesList } from '../tournaments/RulesList.jsx';
-import { SquadField } from './SquadField.jsx';
+import { PlayingSwitch } from './PlayingSwitch.jsx';
+import { SquadRows } from './SquadRows.jsx';
+import { emptyRows, findMe, toPlayers, withMe } from './squadRows.js';
 import { TeamFields } from './TeamFields.jsx';
 
 const HEADING = 'text-lg font-extrabold text-ink-950';
@@ -29,30 +30,28 @@ function EntryForm({ token, playersPerSide, onEntered }) {
   const { user } = useAuth();
   const form = useForm({
     schema: teamRegistrationSchema,
-    initial: { name: '', shortName: '', players: '', captainPlays: true },
-    toPayload: (values) => ({ ...values, players: parseSquad(values.players) }),
+    initial: () => ({ name: '', shortName: '', players: withMe(emptyRows(playersPerSide), user.name, { leads: true }) }),
+    toPayload: ({ players, ...details }) => {
+      const me = findMe(players);
+      return { ...details, players: toPlayers(players), captainPlays: Boolean(me), captainRole: me?.role ?? null };
+    },
     save: async (team) => {
       const { tournamentId } = await request('POST', `/registrations/${token}`, team);
       onEntered({ tournamentId, name: team.name });
     },
   });
 
+  const { players } = form.values;
+  const change = (changed) => form.change({ players: changed });
+
   return (
-    <form noValidate onSubmit={form.submit} className="flex flex-1 flex-col gap-2 sm:gap-4">
+    <form noValidate onSubmit={form.submit} className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-4 short:gap-2">
       <TeamFields values={form.values} errors={form.errors} onChange={form.change} />
-      <div className="h-13 shrink-0 border-b border-zinc-200">
-        <Toggle
-        label="I’m playing"
-        detail={`Adds ${user.name} to the squad`}
-        checked={form.values.captainPlays}
-        onChange={(captainPlays) => form.change({ captainPlays })}
-        />
-      </div>
-      <SquadField
-        label={`${form.values.captainPlays ? 'Other players' : 'Players'} (${playersPerSide} a side, add more later)`}
-        value={form.values.players}
-        error={form.errors.players}
-        onChange={(players) => form.change({ players })}
+      <SquadRows
+        rows={players}
+        wanted={playersPerSide}
+        extra={<PlayingSwitch rows={players} leads onChange={change} />}
+        error={form.errors.players} onChange={change}
       />
       <FormError>{form.formError}</FormError>
       <Button type="submit" disabled={form.busy}>
@@ -97,25 +96,22 @@ function EntrySheet({ token, tournament }) {
   return <EntryForm token={token} playersPerSide={tournament.rules.playersPerSide} onEntered={setEntered} />;
 }
 
-// Large screens show the form and the rules side by side. Small screens use tabs.
 function JoinSheet({ token, tournament }) {
   const [tab, setTab] = useState('enter');
-  const shownOn = (key) => (tab === key ? 'flex' : 'hidden lg:flex');
+  const shownOn = (key) => (tab === key ? 'flex' : 'hidden');
 
   return (
     <>
       <Hero title={tournament.name} detail={placeAndDate(tournament)}>
-        <Tabs label="Entry sections" items={TABS} value={tab} onChange={setTab} className="lg:hidden" />
+        <Tabs label="Entry sections" items={TABS} value={tab} onChange={setTab} />
       </Hero>
-      <div className="flex min-h-0 flex-1 gap-5">
-        <Card className={`min-w-0 flex-1 flex-col ${shownOn('enter')}`}>
-          <EntrySheet token={token} tournament={tournament} />
-        </Card>
-        <Card className={`min-w-0 flex-1 flex-col lg:max-w-sm ${shownOn('rules')}`}>
-          <h2 className={`mb-1 max-lg:hidden ${HEADING}`}>How you’ll play</h2>
-          <RulesList rules={tournament.rules} />
-        </Card>
-      </div>
+      {/* Both stay on the page, so reading the rules does not lose what was typed. */}
+      <Card className={`min-h-0 min-w-0 flex-1 flex-col ${shownOn('enter')}`}>
+        <EntrySheet token={token} tournament={tournament} />
+      </Card>
+      <Card className={`min-h-0 min-w-0 flex-1 flex-col ${shownOn('rules')}`}>
+        <RulesList rules={tournament.rules} />
+      </Card>
     </>
   );
 }

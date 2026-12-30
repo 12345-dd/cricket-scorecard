@@ -38,7 +38,7 @@ export function CareerPage() {
           <p className="max-w-md text-zinc-200">
             {data.isLinked
               ? 'Your runs, wickets and catches appear here as soon as a match is finished.'
-              : 'Ask your captain or the organizer for your stats link. Open it once, and every match you play in that tournament counts here.'}
+              : 'Ask your captain or the organizer for your stats link, and open it once. If you run the team yourself, tap your name in it and choose “This is me”.'}
           </p>
         </Stage>
       )}

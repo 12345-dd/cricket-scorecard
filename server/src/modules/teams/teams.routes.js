@@ -7,7 +7,7 @@ import { requireTournamentRole } from '../../middleware/require-tournament-role.
 import { validateBody } from '../../middleware/validate-body.js';
 import { AppError } from '../../utils/app-error.js';
 import { Membership } from '../tournaments/membership.model.js';
-import { getPlayerLink, unlinkPlayer } from './player-links.service.js';
+import { claimAsMe, getPlayerLink, unlinkPlayer } from './player-links.service.js';
 import { Team } from './team.model.js';
 import {
   addPlayers, addTeam, removePlayer, removeTeam, setTeamStatus, updatePlayer, updateTeam,
@@ -38,7 +38,7 @@ export function createTeamsRouter() {
   const organizerOnly = requireTournamentRole(ROLE.ORGANIZER);
 
   router.post('/', organizerOnly, validateBody(newTeamSchema), async (req, res) => {
-    res.status(201).json({ team: await addTeam(req.params.tournamentId, req.body) });
+    res.status(201).json({ team: await addTeam(req.params.tournamentId, req.userId, req.body) });
   });
 
   router.put('/:teamId', loadManagedTeam, validateBody(teamDetailsSchema), async (req, res) => {
@@ -74,6 +74,12 @@ export function createTeamsRouter() {
 
   router.delete('/:teamId/players/:playerId', loadManagedTeam, async (req, res) => {
     if (mongoose.isValidObjectId(req.params.playerId)) await removePlayer(req.team, req.params.playerId);
+    res.status(204).end();
+  });
+
+  // A captain or organizer saying which player they are.
+  router.post('/:teamId/players/:playerId/me', loadManagedTeam, checkPlayerId, async (req, res) => {
+    await claimAsMe(req.team, req.params.playerId, req.userId);
     res.status(204).end();
   });
 

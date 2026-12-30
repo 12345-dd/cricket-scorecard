@@ -48,27 +48,6 @@ export function TextField({ label, labelEnd, error, hint, icon: Icon, endSlot, .
   );
 }
 
-// Grows to fill its container when that is a flex column.
-export function TextArea({ label, error, hint, ...input }) {
-  const id = useId();
-
-  return (
-    <div className="flex flex-1 flex-col">
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-zinc-700">
-        {label}
-      </label>
-      <textarea
-        id={id}
-        aria-invalid={Boolean(error)}
-        aria-describedby={`${id}-note`}
-        className={`min-h-20 flex-1 resize-none px-3.5 py-2.5 ${inputClass(error)}`}
-        {...input}
-      />
-      <FieldNote id={`${id}-note`} error={error} hint={hint} />
-    </div>
-  );
-}
-
 // options: [{ value, label }]
 export function SelectField({ label, error, hint, options, ...input }) {
   const id = useId();
