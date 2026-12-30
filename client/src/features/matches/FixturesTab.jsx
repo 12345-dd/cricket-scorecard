@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarPlus, Trash2 } from 'lucide-react';
+import { CalendarClock, CalendarPlus, ChevronDown, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FORMAT, formatPlan, MATCH_STATUS, meetingsText, TEAM_STATUS } from '@cricket/shared';
 import { Button, IconButton } from '../../components/Button.jsx';
@@ -89,28 +89,31 @@ export function FixturesTab({ tournament, teams, champion, isOrganizer, onChange
   }
 
   return (
-    <div className="flex min-h-0 flex-1 gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 xl:flex-row xl:gap-4">
       {champion ? (
         <ChampionPanel champion={champion} detail={tournament.name} />
       ) : (
-        <FeaturedMatch match={featured} tournamentId={tournament.id} userId={user.id} className="hidden w-84 shrink-0 xl:flex 2xl:w-100" />
+        <FeaturedMatch match={featured} tournamentId={tournament.id} userId={user.id} className="w-full shrink-0 xl:w-84 2xl:w-100" />
       )}
-      <section aria-label="Fixtures" className="flex min-w-0 flex-1 flex-col">
-        <div className="mb-1 flex items-center gap-2">
-          <select
-            aria-label="Show matches for"
-            value={filter}
-            onChange={({ target }) => setFilter(target.value)}
-            className="h-11 min-w-0 rounded-control bg-white px-3 font-semibold shadow-card ring-1 ring-primary-200 ring-inset"
-          >
-            <option value={ALL}>All matches</option>
-            {matches.some(({ scorer }) => scorer?.id === user.id) && <option value={MINE}>Matches I score</option>}
-            {approved.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+      <section aria-label="Fixtures" className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 max-w-full">
+            <select
+              aria-label="Show matches for"
+              value={filter}
+              onChange={({ target }) => setFilter(target.value)}
+              className="h-10 w-full min-w-44 appearance-none rounded-control bg-white py-2 pr-9 pl-3.5 text-sm font-semibold text-ink-950 shadow-card ring-1 ring-primary-200 ring-inset transition-colors hover:ring-primary-400 focus:ring-2 focus:ring-primary-500 focus:outline-none"
+            >
+              <option value={ALL}>All matches</option>
+              {matches.some(({ scorer }) => scorer?.id === user.id) && <option value={MINE}>Matches I score</option>}
+              {approved.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-zinc-500" />
+          </div>
           {isOrganizer && (
             <div className="ml-auto flex shrink-0 gap-2">
               {missing > 0 && (

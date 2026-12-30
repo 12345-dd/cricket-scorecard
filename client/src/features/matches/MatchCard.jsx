@@ -30,16 +30,26 @@ function TeamLine({ match, side }) {
 // One match as a list item. detail: shown above the teams in place of the day and time.
 export function MatchCard({ match, tournamentId, userId, detail }) {
   const live = match.status === 'LIVE';
+  const completed = Boolean(match.result);
   return (
     <li className="[container-type:size] py-1.5">
       <Link
         to={`/tournaments/${tournamentId}/matches/${match.id}`}
-        className={`flex h-full flex-col rounded-2xl bg-white px-3.5 pt-2 pb-1.5 shadow-card ring-1 transition-shadow hover:ring-2 hover:ring-primary-500 ${live ? 'ring-red-600/50' : 'ring-ink-950/5'}`}
+        className={`group flex h-full flex-col rounded-2xl bg-white px-3.5 pt-2 pb-1.5 shadow-card ring-1 transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-2 hover:ring-primary-500 ${
+          live ? 'ring-red-600/50' : completed ? 'ring-primary-200/80' : 'ring-ink-950/5'
+        }`}
       >
         <span className="flex items-center justify-between gap-2 border-b border-zinc-100 pb-1.5">
-          <StageTag stage={match.stage} />
-          <span className={`min-w-0 flex-1 truncate text-sm ${match.result ? 'font-bold text-primary-700' : 'text-zinc-600'}`}>
-            {match.result ? resultText(match.result, match, { short: true }) : (detail ?? (match.playsOn ? matchTime(match) : `Match ${match.number}`))}
+          <span className="flex min-w-0 flex-1 items-center gap-1.5">
+            <StageTag stage={match.stage} />
+            {!match.stage && match.number && (
+              <span className="shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs font-bold text-zinc-600 tabular-nums">
+                #{match.number}
+              </span>
+            )}
+            <span className={`min-w-0 flex-1 truncate text-xs sm:text-sm ${completed ? 'font-bold text-primary-700' : 'font-medium text-zinc-600'}`}>
+              {completed ? resultText(match.result, match, { short: true }) : (detail ?? (match.playsOn ? matchTime(match) : `Match ${match.number}`))}
+            </span>
           </span>
           <StatusPill match={match} userId={userId} />
         </span>
