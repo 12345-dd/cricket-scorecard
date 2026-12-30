@@ -4,9 +4,14 @@
 /* Small phones, and laptops with a lot of browser toolbar. */
 @custom-variant short (@media (max-height: 40rem));
 
+/* Phones held sideways. Pages keep a workable height there and scroll. */
+@custom-variant flat (@media (max-height: 28rem));
+
 /* Cards that have been given extra height. The card's list item needs [container-type:size]. */
 @custom-variant roomy (@container (min-height: 9rem));
 @custom-variant airy (@container (min-height: 6rem));
+/* Room for a big number with a word under it. */
+@custom-variant captioned (@container (min-height: 5rem));
 
 /* To change the app's colours, edit client/theme.js. These are its shades, named by their job.
    The app's own mark is the hand-operated scoreboard: numbers hung on plates. */

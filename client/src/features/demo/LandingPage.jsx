@@ -61,12 +61,12 @@ export function LandingPage() {
           </Link>
         </nav>
       </header>
-      <main className="mx-auto flex min-h-0 w-full max-w-[96rem] flex-1 flex-col gap-2.5 px-3 pb-3 sm:gap-4 sm:px-6 sm:pb-6 short:gap-2 short:pb-3">
+      <main className="mx-auto flex min-h-0 w-full max-w-[96rem] flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-3 sm:gap-4 sm:px-6 sm:pb-6 short:gap-2 short:pb-3">
         <div className="on-primary shrink-0 text-center text-white">
           <h1 className="font-display text-xl leading-tight font-black sm:text-4xl lg:text-5xl short:text-xl short:lg:text-3xl">Score a ball. Everyone sees it.</h1>
           <p className="mt-1 text-zinc-200 max-sm:text-sm sm:text-lg max-lg:short:hidden short:mt-0.5 short:text-base">Two overs left and it’s close. Tap a run to try it, no account needed.</p>
         </div>
-        <div className="relative flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-5">
+        <div className="relative flex min-h-0 flex-1 flex-col gap-2.5 flat:h-140 flat:flex-none sm:gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-5">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col max-lg:order-2">
             <Label>You score</Label>
             <ScorerSide match={match} innings={innings} canUndo={history.length > 1} onBall={(event) => dispatch({ type: 'ball', event })} onUndo={() => dispatch({ type: 'undo' })} onRestart={() => dispatch({ type: 'restart' })} />

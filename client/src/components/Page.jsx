@@ -42,7 +42,9 @@ export function Page({ title, hasHero = false, back, status, actions, children }
           </Link>
         </div>
       </div>
-      <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto p-3 sm:gap-4 sm:p-5 short:gap-2.5 short:p-2.5">{children}</div>
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto p-3 sm:p-5 short:p-2.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 short:gap-2.5 flat:h-144 flat:flex-none">{children}</div>
+      </div>
     </div>
   );
 }

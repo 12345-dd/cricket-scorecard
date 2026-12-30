@@ -10,6 +10,7 @@ const TONES = {
 };
 
 const SIZES = {
+  xs: 'h-8 w-4.5 rounded-sm text-sm',
   sm: 'h-10 w-7 rounded-sm text-xl',
   md: 'h-11 w-8 rounded-sm text-2xl sm:h-14 sm:w-10 sm:text-4xl',
   lg: 'h-14 w-10 rounded-md text-4xl sm:h-20 sm:w-14 sm:text-6xl',
@@ -27,7 +28,7 @@ export function PlateText({ value, tone = 'light', size = 'lg' }) {
   const text = String(value);
 
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className={`inline-flex items-center ${size === 'xs' ? 'gap-0.5' : 'gap-1'}`}>
       <span className="sr-only">{text}</span>
       {splitCharacters(text).map((char, index) => (
         <span

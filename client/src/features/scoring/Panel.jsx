@@ -25,7 +25,7 @@ export function Panel({ title, detail, step, onBack, action, children }) {
         )}
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="text-lg leading-tight font-extrabold text-ink-950 lg:font-display lg:text-xl lg:font-black xl:text-2xl">{title}</h2>
-          {detail && <p className="text-sm text-zinc-600">{detail}</p>}
+          {detail && <p className="text-sm text-zinc-600 max-sm:short:line-clamp-1">{detail}</p>}
         </div>
         {step && <Steps step={step} />}
         {action}

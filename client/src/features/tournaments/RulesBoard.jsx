@@ -54,7 +54,8 @@ function RuleSection({ title, items }) {
           renderItem={({ key, value, title: name, text }) => (
             <li key={key} className="flex items-center gap-3 border-b border-zinc-100">
               <span className="flex w-15 shrink-0 justify-center">
-                <PlateText value={value} size="sm" tone="ink" />
+                {/* Two plates fill the column, so longer values such as DLS use smaller ones. */}
+                <PlateText value={value} size={value.length > 2 ? 'xs' : 'sm'} tone="ink" />
               </span>
               <span className="min-w-0 leading-tight">
                 <b title={name} className="line-clamp-1 font-extrabold break-all text-ink-950">{name}</b>

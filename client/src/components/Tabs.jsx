@@ -24,7 +24,7 @@ export function Tabs({ label, items, value, onChange, tone = 'panel', className 
             type="button"
             aria-current={active ? 'true' : undefined}
             onClick={() => onChange(item.key)}
-            className={`flex min-h-10 min-w-12 items-center justify-center gap-2 rounded-lg px-2.5 text-[15px] font-bold transition-colors sm:px-5 ${isFull ? 'max-sm:min-w-10 max-sm:flex-auto max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 max-sm:py-1.5 max-sm:text-[12.5px] max-sm:leading-tight' : isTight ? 'max-sm:px-1.5 max-sm:text-sm' : ''} ${active ? colours.active : colours.idle}`}
+            className={`flex min-h-10 min-w-12 items-center justify-center gap-2 rounded-lg px-2.5 text-[15px] font-bold transition-colors sm:px-5 ${isFull ? 'max-sm:min-w-10 max-sm:flex-auto max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 max-sm:py-1.5 max-sm:text-[12.5px] max-sm:leading-tight max-[22rem]:min-w-8 max-[22rem]:px-0.5 max-[22rem]:text-[11.5px]' : isTight ? 'max-sm:px-1.5 max-sm:text-sm' : ''} ${active ? colours.active : colours.idle}`}
           >
             {Icon && <Icon size={19} aria-hidden="true" className={`sm:hidden short:hidden ${active ? 'text-primary-600' : 'text-highlight-400'}`} />}
             <span className="truncate">{item.label}</span>

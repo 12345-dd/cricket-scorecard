@@ -64,10 +64,10 @@ export function RunPad({ mode, onMode, innings, rules, onRun, onWall, footer, ti
             type="button"
             disabled={!isKeyAllowed(key, mode, innings)}
             onClick={() => onRun(key)}
-            className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl leading-none font-extrabold tabular-nums shadow-card transition disabled:opacity-30 motion-safe:enabled:active:scale-95 ${key.label.length > 1 ? 'text-lg sm:text-2xl' : 'text-3xl sm:text-5xl'} ${(key.boundary && KEY_TONES[key.runs]) || PLAIN_KEY}`}
+            className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl [container-type:size] leading-none font-extrabold tabular-nums shadow-card transition disabled:opacity-30 motion-safe:enabled:active:scale-95 ${(key.boundary && KEY_TONES[key.runs]) || PLAIN_KEY}`}
           >
-            {key.label}
-            {CAPTIONS[key.label] && <span className="text-sm font-semibold opacity-80 max-sm:hidden">{CAPTIONS[key.label]}</span>}
+            <span className={key.label.length > 1 ? 'text-lg sm:text-2xl' : 'text-3xl sm:captioned:text-5xl'}>{key.label}</span>
+            {CAPTIONS[key.label] && <span className="text-sm font-semibold opacity-80 not-captioned:hidden max-sm:hidden">{CAPTIONS[key.label]}</span>}
           </button>
         ))}
       </div>

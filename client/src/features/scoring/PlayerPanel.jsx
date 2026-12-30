@@ -28,7 +28,7 @@ export function PlayerPanel({ title, detail, step, players, look, onPick, onBack
               <PlayerBadge name={name} look={look} className="size-8 text-xs shadow-card sm:size-10 sm:text-sm sm:airy:size-16 sm:airy:text-2xl" />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="flex min-w-0 items-center gap-2">
-                  <span title={name} className="line-clamp-2 font-extrabold break-words text-ink-950 max-sm:text-[15px] max-sm:leading-tight sm:line-clamp-1 sm:airy:text-xl sm:airy:line-clamp-2">{name}</span>
+                  <span title={name} className={`${role || note ? 'line-clamp-1 break-all' : 'line-clamp-2 break-words'} font-extrabold text-ink-950 max-sm:text-[15px] max-sm:leading-tight sm:line-clamp-1 sm:airy:text-xl sm:airy:line-clamp-2`}>{name}</span>
                   {isCaptain && <CaptainBadge />}
                 </span>
                 {(role || note) && (

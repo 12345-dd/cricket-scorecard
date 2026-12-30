@@ -130,7 +130,7 @@ export function SquadPicker({ match, side, picks, fewest, most, error, onChange,
         )}
         <FormError>{error}</FormError>
       </div>
-      {adding && <AddPlayersDialog team={team} path={path} onSaved={onSaved} onClose={() => setAdding(false)} />}
+      {adding && <AddPlayersDialog team={{ ...team, players: squad }} missing={most - squad.length} path={path} onSaved={onSaved} onClose={() => setAdding(false)} />}
       {edited && (
         <PlayerDialog key={edited.id} player={edited} path={path} onSaved={onSaved} onNext={afterEdited && (() => setEditing(afterEdited.id))} onClose={() => setEditing(null)} />
       )}

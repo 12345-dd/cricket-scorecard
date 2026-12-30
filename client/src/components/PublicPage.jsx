@@ -21,8 +21,8 @@ export function PublicPage({ nav, actions, isWide = false, children }) {
         {nav}
         {actions && <div className="flex items-center gap-2">{actions}</div>}
       </div>
-      <main className={`mx-auto flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto p-3 sm:gap-4 sm:p-5 short:gap-2.5 short:p-2.5 ${isWide ? 'max-w-[110rem]' : 'max-w-5xl'}`}>
-        {children}
+      <main className={`mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto p-3 sm:p-5 short:p-2.5 ${isWide ? 'max-w-[110rem]' : 'max-w-5xl'}`}>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 short:gap-2.5 flat:h-144 flat:flex-none">{children}</div>
       </main>
     </div>
   );

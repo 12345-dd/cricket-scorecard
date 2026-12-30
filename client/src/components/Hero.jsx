@@ -14,7 +14,7 @@ export function Hero({ title, detail, aside, wrap = false, children }) {
         {detail && <p className="truncate text-sm text-zinc-200 sm:text-base">{detail}</p>}
       </div>
       {aside && <div className="shrink-0 xl:order-last">{aside}</div>}
-      {children && <div className="basis-full empty:hidden xl:basis-auto">{children}</div>}
+      {children && <div className="min-w-0 basis-full empty:hidden xl:basis-auto">{children}</div>}
     </header>
   );
 }
