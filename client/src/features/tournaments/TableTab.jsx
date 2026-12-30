@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { FORM, FORMAT } from '@cricket/shared';
-import { Card } from '../../components/Card.jsx';
 import { Crest } from '../../components/Crest.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
 import { LoadError, Loading } from '../../components/PageState.jsx';
@@ -145,10 +144,10 @@ export function TableTab({ tournament }) {
   const isKnockout = tournament.format.type === FORMAT.KNOCKOUT;
   if (rows.length === 0 && !isKnockout) {
     return (
-      <Card aria-label="Points table" className="flex flex-1 flex-col items-center justify-center text-center">
-        <h2 className="text-lg font-extrabold text-ink-950">No teams yet</h2>
-        <p className="mt-1 max-w-sm text-zinc-600">Approved teams appear here, and move up as they win.</p>
-      </Card>
+      <Stage as="section" aria-label="Points table" className="flex-1 gap-2 px-5">
+        <h2 className="font-display text-3xl leading-tight font-black">Top spot is open</h2>
+        <p className="max-w-sm text-zinc-200">Approved teams appear here, and move up as they win.</p>
+      </Stage>
     );
   }
 

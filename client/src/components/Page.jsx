@@ -10,8 +10,8 @@ const TITLE = 'truncate text-lg font-extrabold text-ink-950';
 
 // A top bar, then a body that takes exactly the space left.
 // Pages with a Hero have their main heading there, and set hasHero. back: { to, label }
-// status: shown in the top bar.
-export function Page({ title, hasHero = false, back, status, children }) {
+// status: shown in the top bar. actions: buttons there on phones, where the Hero has no room for them.
+export function Page({ title, hasHero = false, back, status, actions, children }) {
   const { user } = useAuth();
   const Title = hasHero ? 'p' : 'h1';
 
@@ -32,6 +32,7 @@ export function Page({ title, hasHero = false, back, status, children }) {
         </div>
         <div className="flex items-center gap-3">
           {status}
+          {actions && <div className="flex gap-2 sm:hidden">{actions}</div>}
           <p className="hidden items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-sm font-semibold text-zinc-600 md:flex">
             <CalendarDays size={16} className="text-ink-950" aria-hidden="true" />
             {formatToday()}

@@ -2,9 +2,9 @@ import { CalendarClock, CalendarPlus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FORMAT, formatPlan, MATCH_STATUS, meetingsText, TEAM_STATUS } from '@cricket/shared';
 import { Button, IconButton } from '../../components/Button.jsx';
-import { Card } from '../../components/Card.jsx';
 import { PagedList } from '../../components/PagedList.jsx';
 import { FormError, LoadError, Loading } from '../../components/PageState.jsx';
+import { Stage } from '../../components/Stage.jsx';
 import { request } from '../../lib/api.js';
 import { plural } from '../../lib/format.js';
 import { useAction } from '../../lib/useAction.js';
@@ -68,21 +68,23 @@ export function FixturesTab({ tournament, teams, champion, isOrganizer, onChange
 
   if (matches.length === 0) {
     return (
-      <Card aria-label="Fixtures" className="flex flex-1 flex-col items-center justify-center text-center">
-        <CalendarClock size={40} aria-hidden="true" className="text-primary-600 max-sm:hidden" />
-        <h2 className="mt-3 text-lg font-extrabold text-ink-950">No fixtures yet</h2>
-        <p className="mt-1 max-w-sm text-zinc-600">
-          {!isOrganizer && 'The organizer hasn’t made the fixtures yet.'}
-          {isOrganizer && missing === 0 && 'Approve at least 2 teams, then create the fixtures here.'}
-          {isOrganizer && missing > 0 && planText(tournament.format, missing, approved.length)}
-        </p>
-        {isOrganizer && missing > 0 && (
-          <Button onClick={() => setCreating(true)} className="mt-4">
-            {isKnockout ? 'Make the draw' : 'Create fixtures'}
-          </Button>
-        )}
+      <>
+        <Stage as="section" aria-label="Fixtures" className="flex-1 gap-2 px-5 py-4">
+          <CalendarClock size={44} strokeWidth={1.75} aria-hidden="true" className="text-highlight-400 short:hidden" />
+          <h2 className="font-display text-3xl leading-tight font-black short:text-2xl">No fixtures yet</h2>
+          <p className="max-w-sm text-zinc-200">
+            {!isOrganizer && 'The organizer hasn’t made the fixtures yet.'}
+            {isOrganizer && missing === 0 && 'Approve at least 2 teams, then create the fixtures here.'}
+            {isOrganizer && missing > 0 && planText(tournament.format, missing, approved.length)}
+          </p>
+          {isOrganizer && missing > 0 && (
+            <Button variant="accent" onClick={() => setCreating(true)} className="mt-3">
+              {isKnockout ? 'Make the draw' : 'Create fixtures'}
+            </Button>
+          )}
+        </Stage>
         {dialog}
-      </Card>
+      </>
     );
   }
 

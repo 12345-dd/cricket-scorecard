@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { teamLook } from '../lib/teamLook.js';
 import { splitCharacters } from './PlateText.jsx';
 
-const SHIELD = 'M3 4.5Q12 5.5 20 1.5Q28 5.5 37 4.5V24Q37 38 20 45Q3 38 3 24Z';
+export const SHIELD = 'M3 4.5Q12 5.5 20 1.5Q28 5.5 37 4.5V24Q37 38 20 45Q3 38 3 24Z';
 const PATTERNS = {
   sash: 'M-2 36L36 -2H48V8L8 48H-2Z',
   halves: 'M20 0H40V46H20Z',
