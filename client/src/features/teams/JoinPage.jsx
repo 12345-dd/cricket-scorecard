@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { DEFAULT_FORMAT, teamRegistrationSchema } from '@cricket/shared';
+import { teamRegistrationSchema } from '@cricket/shared';
 import { Button, buttonClass } from '../../components/Button.jsx';
 import { Card } from '../../components/Card.jsx';
 import { Hero } from '../../components/Hero.jsx';
@@ -14,7 +14,7 @@ import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { SignInLinks } from '../auth/SignInLinks.jsx';
-import { RulesBoard } from '../tournaments/RulesBoard.jsx';
+import { RulesList } from '../tournaments/RulesList.jsx';
 import { PlayingSwitch } from './PlayingSwitch.jsx';
 import { SquadRows } from './SquadRows.jsx';
 import { emptyRows, findMe, toPlayers, withMe } from './squadRows.js';
@@ -109,12 +109,9 @@ function JoinSheet({ token, tournament }) {
       <Card className={`min-h-0 min-w-0 flex-1 flex-col ${shownOn('enter')}`}>
         <EntrySheet token={token} tournament={tournament} />
       </Card>
-      <div className={`min-h-0 min-w-0 flex-1 flex-col ${shownOn('rules')}`}>
-        <RulesBoard
-          tournament={{ ...tournament, format: tournament.format ?? DEFAULT_FORMAT }}
-          teamCount={tournament.teamCount ?? tournament.format?.teams ?? 2}
-        />
-      </div>
+      <Card className={`min-h-0 min-w-0 flex-1 flex-col ${shownOn('rules')}`}>
+        <RulesList rules={tournament.rules} />
+      </Card>
     </>
   );
 }
