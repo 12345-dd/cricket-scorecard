@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { teamRegistrationSchema } from '@cricket/shared';
+import { DEFAULT_FORMAT, teamRegistrationSchema } from '@cricket/shared';
 import { Button, buttonClass } from '../../components/Button.jsx';
 import { Card } from '../../components/Card.jsx';
 import { Hero } from '../../components/Hero.jsx';
@@ -110,7 +110,10 @@ function JoinSheet({ token, tournament }) {
         <EntrySheet token={token} tournament={tournament} />
       </Card>
       <div className={`min-h-0 min-w-0 flex-1 flex-col ${shownOn('rules')}`}>
-        <RulesBoard tournament={tournament} teamCount={tournament.teamCount ?? tournament.format?.teams ?? 2} />
+        <RulesBoard
+          tournament={{ ...tournament, format: tournament.format ?? DEFAULT_FORMAT }}
+          teamCount={tournament.teamCount ?? tournament.format?.teams ?? 2}
+        />
       </div>
     </>
   );
