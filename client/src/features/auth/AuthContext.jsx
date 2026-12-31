@@ -1,6 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react';
 import * as api from '../../lib/api.js';
-import { toast } from '../../lib/toast.jsx';
 
 const AuthContext = createContext(null);
 
@@ -52,27 +51,21 @@ export function AuthProvider({ children }) {
   }, [status, user]);
 
   const logInWithGoogle = useCallback(async (credential) => {
-    const signedIn = await api.logInWithGoogle(credential);
-    setState({ status: 'ready', user: signedIn });
-    if (signedIn?.name) toast.success(`Welcome back, ${signedIn.name}!`);
+    setState({ status: 'ready', user: await api.logInWithGoogle(credential) });
   }, []);
 
   const value = useMemo(() => {
-    const setUser = (signedIn, greeting = 'Welcome back') => {
-      setState({ status: 'ready', user: signedIn });
-      if (signedIn?.name) toast.success(`${greeting}, ${signedIn.name}!`);
-    };
+    const setUser = (signedIn) => setState({ status: 'ready', user: signedIn });
     return {
       ...state,
       resume,
-      signUp: async (details) => setUser(await api.signUp(details), 'Welcome'),
+      signUp: async (details) => setUser(await api.signUp(details)),
       logIn: async (details) => setUser(await api.logIn(details)),
       resetPassword: async (details) => setUser(await api.resetPassword(details)),
       logInWithGoogle,
       logOut: async (options) => {
         await api.logOut(options);
         setState({ status: 'ready', user: null, choseToLeave: true });
-        toast.info('You have been logged out.');
       },
     };
   }, [state, resume, logInWithGoogle]);
