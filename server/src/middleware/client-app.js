@@ -12,7 +12,7 @@ export function clientApp(directory) {
   router.use(compression());
   // The names of these files change with their content.
   router.use('/assets', express.static(join(directory, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
-  router.use(express.static(directory, { index: false, cacheControl: false, setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
+  router.use(express.static(directory, { dotfiles: 'allow', index: false, cacheControl: false, setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
   // Every other address without a dot is a page, which the app itself works out.
   router.use((req, res, next) => {
     if (!['GET', 'HEAD'].includes(req.method) || basename(req.path).includes('.')) return next();
