@@ -14,8 +14,7 @@ import { usePageTitle } from '../../lib/usePageTitle.js';
 import { useResource } from '../../lib/useResource.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { SignInLinks } from '../auth/SignInLinks.jsx';
-import { formatLines } from '@cricket/shared';
-import { RulesList } from '../tournaments/RulesList.jsx';
+import { RulesBoard } from '../tournaments/RulesBoard.jsx';
 import { PlayingSwitch } from './PlayingSwitch.jsx';
 import { SquadRows } from './SquadRows.jsx';
 import { emptyRows, findMe, toPlayers, withMe } from './squadRows.js';
@@ -110,20 +109,9 @@ function JoinSheet({ token, tournament }) {
       <Card className={`min-h-0 min-w-0 flex-1 flex-col ${shownOn('enter')}`}>
         <EntrySheet token={token} tournament={tournament} />
       </Card>
-      <Card className={`min-h-0 min-w-0 flex-1 flex-col overflow-y-auto ${shownOn('rules')}`}>
-        <div className={`grid min-h-0 flex-1 gap-6 ${tournament.format ? 'lg:grid-cols-2' : ''}`}>
-          <div className="flex min-h-0 flex-col">
-            <h2 className="mb-1 text-base font-extrabold text-ink-950">How you’ll play</h2>
-            <RulesList rules={tournament.rules} />
-          </div>
-          {tournament.format && (
-            <div className="flex min-h-0 flex-col border-t border-zinc-100 pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-              <h2 className="mb-1 text-base font-extrabold text-ink-950">How the title is won</h2>
-              <RulesList row={4.25} lines={formatLines(tournament.format, Math.max(2, tournament.format.teams ?? 2))} />
-            </div>
-          )}
-        </div>
-      </Card>
+      <div className={`min-h-0 min-w-0 flex-1 flex-col ${shownOn('rules')}`}>
+        <RulesBoard tournament={tournament} teamCount={tournament.teamCount ?? tournament.format?.teams ?? 2} />
+      </div>
     </>
   );
 }
